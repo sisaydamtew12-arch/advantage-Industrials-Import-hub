@@ -401,7 +401,7 @@
                 <th class="p-2 border border-slate-700 bg-sky-900">Cust. Freight</th>
                 <th class="p-2 border border-slate-700 bg-sky-900">Cust. Ins.</th>
                 <th class="p-2 border border-slate-700 bg-sky-800">Customs Birr (DPV)</th>
-                <th class="p-2 border border-slate-700 bg-amber-900">Diff (LC − Cust.)</th>
+                <th class="p-2 border border-slate-700 bg-amber-900">Diff (Cust. − LC)</th>
                 <th class="p-2 border border-slate-700">Duty</th>
                 <th class="p-2 border border-slate-700">Excise</th>
                 <th class="p-2 border border-slate-700">Sur-Tax</th>
@@ -1009,7 +1009,7 @@
         const custFrt = num(s.custFreight) * custPort;
         const custIns = num(s.custIns) * custPort;
         const custBirr = (custUsd * num(s.custRate)) + custFrt + custIns;
-        const diff = totLc - custBirr;
+        const diff = custBirr - totLc;
 
         // Customs-based proportional allocation (Duty, Excise, Sur-Tax, Social 3%, Customs Others)
         const duty = num(s.duty) * custPort;
@@ -1030,7 +1030,7 @@
         const addCosts = duty + excise + surTax + social + custOthers + inland + banks + warehouse + transit + contMeas + insModjo + loadUnload;
         const totDpv = custBirr + addCosts;
         const totCif = totLc + addCosts;
-        const unitPrice = num(r.qty) > 0 ? totDpv / num(r.qty) : 0;
+        const unitPrice = num(r.qty) > 0 ? Math.max(totDpv, totCif) / num(r.qty) : 0;
 
         t.qty += num(r.qty); t.totUsd += totUsd; t.lcBirr += lcBirr; t.seaFrt += seaFrt; t.ins += ins; t.totLc += totLc;
         t.custUsd += custUsd; t.custFrt += custFrt; t.custIns += custIns; t.custBirr += custBirr; t.diff += diff;
@@ -1463,7 +1463,7 @@
       const uHeaders = [
         'PART NAME','PART NO / HS CODE','Unit','Qty',
         'Unit USD','Total USD','LC Birr','Sea Freight','Insurance','Total LC Birr',
-        'Portfolio (Cust.)','Cust. Unit USD','Cust. USD','Cust. Freight','Cust. Ins.','Customs Birr (DPV)','Diff (LC - Cust.)',
+        'Portfolio (Cust.)','Cust. Unit USD','Cust. USD','Cust. Freight','Cust. Ins.','Customs Birr (DPV)','Diff (Cust. - LC)',
         'Duty','Excise','Sur-Tax','Social','Cust. Others',
         'Portfolio (L/C)','Inland','Banks','Warehouse','Transit','Cont. Meas.','Ins. Modjo','Load/Unload',
         'Total Costs (DPV)','Total L/C Cost (CIF)','Unit Price','Item Code','GRV No'
@@ -1483,7 +1483,7 @@
         ${cellFmla(`='Import Summary'!R${sumRefRow}C8*RC[-3]`)}
         ${cellFmla(`='Import Summary'!R${sumRefRow}C9*RC[-4]`)}
         ${cellFmla(`=(RC[-3]*'Import Summary'!R${sumRefRow}C7)+RC[-2]+RC[-1]`, 'boldNum')}
-        ${cellFmla(`=RC[-7]-RC[-1]`, 'boldNum')}
+        ${cellFmla(`=RC[-1]-RC[-7]`, 'boldNum')}
         ${cellFmla(`='Import Summary'!R${sumRefRow}C17*RC[-7]`)}
         ${cellFmla(`='Import Summary'!R${sumRefRow}C18*RC[-8]`)}
         ${cellFmla(`='Import Summary'!R${sumRefRow}C19*RC[-9]`)}
@@ -1499,7 +1499,7 @@
         ${cellFmla(`='Import Summary'!R${sumRefRow}C28*RC[-7]`)}
         ${cellFmla(`=RC[-15]+SUM(RC[-13]:RC[-9])+SUM(RC[-7]:RC[-1])`, 'boldNum')}
         ${cellFmla(`=RC[-22]+SUM(RC[-14]:RC[-10])+SUM(RC[-8]:RC[-2])`, 'boldNum')}
-        ${cellFmla(`=IF(RC[-29]=0,0,RC[-2]/RC[-29])`, 'boldNum')}
+        ${cellFmla(`=IF(RC[-29]=0,0,MAX(RC[-2],RC[-1])/RC[-29])`, 'boldNum')}
         ${cellStr(r.itemCode || '', 'txt')}${cellStr(r.grv || '', 'txt')}
       </Row>`).join('');
 
@@ -1600,7 +1600,7 @@
 
           const totDpv = custBirr + addCosts;
           const totCif = totLc + addCosts;
-          const unitPrice = num(r.qty) > 0 ? totDpv / num(r.qty) : 0;
+          const unitPrice = num(r.qty) > 0 ? Math.max(totDpv, totCif) / num(r.qty) : 0;
 
           entries.push({
             decNo,
@@ -1655,7 +1655,7 @@
 
       groupedTb.innerHTML = groupList.length
         ? groupList.map(g => {
-            const avg = g.qty > 0 ? g.totDpv / g.qty : 0;
+            const avg = g.qty > 0 ? Math.max(g.totDpv, g.totCif) / g.qty : 0;
             return `<tr class="hover:bg-slate-50">
               <td class="p-2 border font-semibold">${g.name}</td>
               <td class="p-2 border">${g.hs}</td>
