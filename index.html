@@ -30,14 +30,66 @@
       background: inherit;
     }
     @media print {
-      @page { size: landscape; margin: 6mm; }
+      @page { size: A4 landscape; margin: 5mm; }
+      html, body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 7.5px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       .no-print { display: none !important; }
-      body { background: #fff !important; font-size: 8px !important; }
-      .print-full { overflow: visible !important; max-height: none !important; }
-      .sticky-col { position: static !important; }
-      table { font-size: 7.5px !important; width: 100% !important; table-layout: auto !important; }
-      th, td { padding: 2px 3px !important; }
-      .tbl-input { border: none !important; background: transparent !important; padding: 0 !important; min-width: 0 !important; width: auto !important; }
+      #appShell, main, section, .print-full, .overflow-x-auto, .overflow-hidden {
+        display: block !important;
+        height: auto !important;
+        max-height: none !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        margin: 0 0 6px 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+      header {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border-bottom: 2px solid #0f172a !important;
+        box-shadow: none !important;
+        margin-bottom: 6px !important;
+      }
+      header p, header span, header h1 { color: #0f172a !important; }
+      .sticky-col { position: static !important; left: auto !important; }
+      table {
+        font-size: 6.8px !important;
+        width: 100% !important;
+        border-collapse: collapse !important;
+        table-layout: auto !important;
+        page-break-inside: auto !important;
+      }
+      tr { page-break-inside: avoid !important; page-break-after: auto !important; }
+      thead { display: table-header-group !important; }
+      tfoot { display: table-footer-group !important; }
+      th, td {
+        padding: 2px 3px !important;
+        border: 1px solid #334155 !important;
+        word-wrap: break-word !important;
+      }
+      .tbl-input {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        min-width: 0 !important;
+        width: auto !important;
+        font-size: 6.8px !important;
+        color: #000000 !important;
+      }
     }
   </style>
 </head>
@@ -150,7 +202,7 @@
             Save Now
           </button>
           <button onclick="exportExcelWithFormulas()" class="rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3 py-1.5 shadow">
-            Excel (.xls Formulas)
+            Excel (.xml No Warning)
           </button>
           <button onclick="exportWordDoc()" class="rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-1.5 shadow">
             Word (.doc)
@@ -170,7 +222,10 @@
       <!-- Navigation Tabs -->
       <nav class="bg-slate-950/60 border-t border-slate-800 no-print">
         <div class="max-w-[1600px] mx-auto px-4 flex overflow-x-auto gap-1 py-1.5">
-          <button onclick="switchTab('summary')" data-tab="summary" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-sky-600 text-white">
+          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-sky-600 text-white">
+            0. Bank Dashboard
+          </button>
+          <button onclick="switchTab('summary')" data-tab="summary" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
             1. Import 2027 Summary
           </button>
           <button onclick="switchTab('breakdown')" data-tab="breakdown" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
@@ -195,36 +250,106 @@
     <!-- Main Content -->
     <main class="max-w-[1600px] w-full mx-auto px-4 py-5 flex-1 space-y-5">
 
-      <!-- KPI Strip -->
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <p class="text-[11px] font-semibold text-slate-500 uppercase">Active Declaration</p>
-          <p id="kpiActiveDec" class="text-lg font-extrabold text-slate-900 mt-1">-</p>
-          <p id="kpiBankPermit" class="text-[11px] text-slate-500 truncate mt-0.5">Permit: -</p>
+      <!-- TAB 0: BANK & COST DASHBOARD -->
+      <section id="tab-dashboard" class="space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-slate-900">Executive Bank &amp; Import Cost Dashboard</h2>
+            <p class="text-xs text-slate-500">Auto-allocated by Bank Permit prefix: <b>AB</b> (Awash Bank), <b>ZE</b> (Zemen Bank), <b>SIB</b> (Siinqee Bank), <b>GD</b> (Gadaa Bank). Updates automatically as you add declarations.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button onclick="addSummaryRow(); switchTab('summary');" class="rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2">+ Add Declaration</button>
+            <button onclick="manualSaveNow()" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2">Save Now (Cloud + Local)</button>
+          </div>
         </div>
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <p class="text-[11px] font-semibold text-slate-500 uppercase">Total DPV (Customs)</p>
-          <p id="kpiDPV" class="text-lg font-extrabold text-sky-700 mt-1 num">0.00</p>
-          <p class="text-[10px] text-slate-400">Cust USD × Rate + Cust Frt + Ins</p>
+
+        <!-- Grand Total Cost Breakdown Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-emerald-500 hover:shadow-md transition">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total CIF (L/C)</p>
+            <p id="dashTotCif" class="text-base font-extrabold text-emerald-700 mt-1 num">0.00</p>
+          </div>
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total DPV (Customs)</p>
+            <p id="dashTotDpv" class="text-base font-extrabold text-sky-700 mt-1 num">0.00</p>
+          </div>
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-amber-500 hover:shadow-md transition">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total Diff (DPV − CIF)</p>
+            <p id="dashTotDiff" class="text-base font-extrabold text-amber-700 mt-1 num">0.00</p>
+          </div>
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-slate-500 hover:shadow-md transition">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total Import Cost (DPV)</p>
+            <p id="dashTotCostDpv" class="text-base font-extrabold text-slate-900 mt-1 num">0.00</p>
+          </div>
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-indigo-500 hover:shadow-md transition">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total Import Cost (L/C)</p>
+            <p id="dashTotCostLc" class="text-base font-extrabold text-indigo-700 mt-1 num">0.00</p>
+          </div>
         </div>
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <p class="text-[11px] font-semibold text-slate-500 uppercase">Total CIF (L/C)</p>
-          <p id="kpiCIF" class="text-lg font-extrabold text-emerald-700 mt-1 num">0.00</p>
-          <p class="text-[10px] text-slate-400">LC USD × Rate + LC Frt + Ins</p>
+
+        <!-- Duty, Tax, Bank & Inland Totals -->
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
+            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Duty</p>
+            <p id="dashDuty" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
+          </div>
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
+            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Excise</p>
+            <p id="dashExcise" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
+          </div>
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
+            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Sur-Tax</p>
+            <p id="dashSurTax" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
+          </div>
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
+            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Social Fee</p>
+            <p id="dashSocial" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
+          </div>
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
+            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Bank Charges</p>
+            <p id="dashBanks" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
+          </div>
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
+            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Inland Freight</p>
+            <p id="dashInland" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
+          </div>
         </div>
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <p class="text-[11px] font-semibold text-slate-500 uppercase">Diff (DPV − CIF)</p>
-          <p id="kpiDiff" class="text-lg font-extrabold text-amber-700 mt-1 num">0.00</p>
-          <p class="text-[10px] text-slate-400">FX &amp; Valuation Variance (ETB)</p>
+
+        <!-- Bank Summary Table -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+          <div class="px-4 py-2.5 bg-slate-900 text-white text-xs font-bold flex justify-between items-center">
+            <span>Total Import Amount &amp; Variance Summary by Bank (AB / ZE / SIB / GD)</span>
+            <span id="dashDecCount" class="text-[11px] text-sky-200 font-semibold">0 Declarations</span>
+          </div>
+          <table class="w-full text-xs border-collapse">
+            <thead class="bg-slate-100 text-slate-800">
+              <tr>
+                <th class="p-2.5 border text-left">Bank Name (Permit Prefix)</th>
+                <th class="p-2.5 border text-center">Decls</th>
+                <th class="p-2.5 border text-right bg-emerald-50">Total CIF (L/C)</th>
+                <th class="p-2.5 border text-right bg-sky-50">Total DPV (Customs)</th>
+                <th class="p-2.5 border text-right bg-amber-50">Diff (DPV − CIF)</th>
+                <th class="p-2.5 border text-right">Duty</th>
+                <th class="p-2.5 border text-right">Excise</th>
+                <th class="p-2.5 border text-right">Sur-Tax</th>
+                <th class="p-2.5 border text-right">Banks</th>
+                <th class="p-2.5 border text-right">Inland Frt</th>
+                <th class="p-2.5 border text-right bg-slate-100 font-bold">Total Import Cost (DPV)</th>
+                <th class="p-2.5 border text-right bg-indigo-50 font-bold">Total Import Cost (L/C)</th>
+              </tr>
+            </thead>
+            <tbody id="dashBankTbody"></tbody>
+            <tfoot id="dashBankTfoot" class="bg-slate-200 font-extrabold text-slate-900"></tfoot>
+          </table>
         </div>
       </section>
 
       <!-- TAB 1: IMPORT 2027 SUMMARY -->
-      <section id="tab-summary" class="space-y-4">
+      <section id="tab-summary" class="hidden space-y-4">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="font-bold text-slate-900">Advantage Industrials PLC — Import 2027 Summary</h2>
-            <p class="text-xs text-slate-500">DPV = (Cust USD × Rate) + Cust. Freight + Cust. Ins. • CIF = (LC USD × Rate) + LC Freight + LC Ins. • Select a row to drive Unit Cost allocation.</p>
+            <h2 class="font-bold text-slate-900">Import 2027 Summary • የገቡ እቃዎች ማጠቃለያ</h2>
+            <p class="text-xs text-slate-500">DPV = (Cust USD × Rate) + Cust. Freight + Cust. Ins. • CIF = (LC USD × Rate) + LC Freight + LC Ins.</p>
           </div>
           <div class="flex flex-wrap gap-2 no-print">
             <button onclick="addSummaryRow()" class="rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2">+ Add Declaration Row</button>
@@ -255,7 +380,7 @@
                 <th class="p-2 border border-slate-700">Duty</th>
                 <th class="p-2 border border-slate-700">Excise</th>
                 <th class="p-2 border border-slate-700">Sur-Tax</th>
-                <th class="p-2 border border-slate-700">Social Fee</th>
+                <th class="p-2 border border-slate-700">Social</th>
                 <th class="p-2 border border-slate-700">Cust. Others</th>
                 <th class="p-2 border border-slate-700">Inland Frt</th>
                 <th class="p-2 border border-slate-700">Banks</th>
@@ -277,16 +402,16 @@
         </div>
       </section>
 
-      <!-- TAB 2: UNIT COST BREAKDOWN -->
+      <!-- TAB 2: UNIT COST BREAKDOWN (OF/AI/FD/026) -->
       <section id="tab-breakdown" class="hidden space-y-4">
-        <!-- Official Corporate Document Header (Matches OF/AI/FD/026 Form) -->
+        <!-- Official Document Header -->
         <div class="bg-white rounded-xl shadow-sm border-2 border-slate-900 overflow-hidden">
           <table class="w-full border-collapse text-xs">
             <tbody>
               <tr>
-                <td class="border border-slate-900 px-3 py-2 w-52 align-middle bg-white">
+                <td class="border border-slate-900 px-3 py-2 w-56 align-middle bg-white">
                   <div class="flex items-center gap-2.5">
-                    <svg viewBox="0 0 80 70" class="w-12 h-11 shrink-0" xmlns="http://www.w3.org/2000/svg">
+                    <svg viewBox="0 0 80 70" class="w-12 h-10 shrink-0" xmlns="http://www.w3.org/2000/svg">
                       <defs>
                         <linearGradient id="aiDocGrad" x1="0" y1="1" x2="1" y2="0">
                           <stop offset="0%" stop-color="#0d9488"/>
@@ -674,6 +799,17 @@
 
     window.state = JSON.parse(JSON.stringify(defaultState));
     window.currentUser = null;
+    const LOCAL_STORAGE_KEY = 'ai_import_cost_state_v1';
+
+    try {
+      const savedLocal = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (savedLocal) {
+        const parsed = JSON.parse(savedLocal);
+        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.summary)) {
+          window.state = parsed;
+        }
+      }
+    } catch (e) { console.error('Local load failed:', e); }
 
     function showToast(msg, type = 'ok') {
       const box = document.getElementById('toastContainer');
@@ -695,11 +831,15 @@
     }
 
     window.saveState = function () {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(window.state || {}));
+      } catch (e) { console.error('Local save failed:', e); }
       if (typeof window.pushStateToCloud === 'function') {
         clearTimeout(window._cloudSaveTimer);
         window._cloudSaveTimer = setTimeout(() => window.pushStateToCloud(), 450);
       }
       renderKPIs();
+      renderDashboard();
     };
 
     function handleLogin(e) {
@@ -732,8 +872,9 @@
     }
 
     function switchTab(tab) {
-      ['summary', 'breakdown', 'consolidated', 'items', 'users', 'audit'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      ['dashboard', 'summary', 'breakdown', 'consolidated', 'items', 'users', 'audit'].forEach(t => {
+        const el = document.getElementById('tab-' + t);
+        if (el) el.classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const active = btn.dataset.tab === tab;
@@ -742,6 +883,15 @@
           : 'tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800';
       });
       renderAll();
+    }
+
+    function detectBankFromPermit(permit) {
+      const p = String(permit || '').trim().toUpperCase().replace(/[\s\-\/]+/g, '');
+      if (p.startsWith('AIB') || p.startsWith('AB') || p.includes('AWASH')) return 'Awash Bank (AB)';
+      if (p.startsWith('ZE') || p.includes('ZEMEN')) return 'Zemen Bank (ZE)';
+      if (p.startsWith('SIB') || p.includes('SIINQEE') || p.includes('SINQEE')) return 'Siinqee Bank (SIB)';
+      if (p.startsWith('GD') || p.includes('GADAA') || p.includes('GADA')) return 'Gadaa Bank (GD)';
+      return 'Other Banks';
     }
 
     function getActiveSummary() {
@@ -760,18 +910,24 @@
 
     function renderKPIs() {
       const s = getActiveSummary();
-      document.getElementById('kpiActiveDec').textContent = s ? (s.decNo || '-') : '-';
-      document.getElementById('kpiBankPermit').textContent = s ? `Permit: ${s.bankPermit || '-'}` : 'Permit: -';
+      const decEl = document.getElementById('kpiActiveDec');
+      const pmEl = document.getElementById('kpiBankPermit');
+      if (decEl) decEl.textContent = s ? (s.decNo || '-') : '-';
+      if (pmEl) pmEl.textContent = s ? `Permit: ${s.bankPermit || '-'}` : 'Permit: -';
       if (!s) return;
       const c = calcSummaryRow(s);
-      document.getElementById('kpiDPV').textContent = fmt(c.dpv);
-      document.getElementById('kpiCIF').textContent = fmt(c.cif);
-      document.getElementById('kpiDiff').textContent = fmt(c.diff);
+      const dpvEl = document.getElementById('kpiDPV');
+      const cifEl = document.getElementById('kpiCIF');
+      const diffEl = document.getElementById('kpiDiff');
+      if (dpvEl) dpvEl.textContent = fmt(c.dpv);
+      if (cifEl) cifEl.textContent = fmt(c.cif);
+      if (diffEl) diffEl.textContent = fmt(c.diff);
     }
 
     function renderSummary() {
       const tbody = document.getElementById('summaryTbody');
       const tfoot = document.getElementById('summaryTfoot');
+      if (!tbody || !tfoot) return;
       let totals = { custUsd: 0, custFreight: 0, custIns: 0, dpv: 0, lcUsd: 0, lcFreight: 0, lcIns: 0, cif: 0, diff: 0, duty: 0, excise: 0, surTax: 0, social: 0, custOthers: 0, inland: 0, banks: 0, warehouse: 0, transit: 0, contMeas: 0, insModjo: 0, loadUnload: 0, costCustom: 0, costLc: 0, vat: 0, withTax: 0 };
 
       tbody.innerHTML = (window.state.summary || []).map((r, i) => {
@@ -821,34 +977,99 @@
 
       tfoot.innerHTML = `<tr>
         <td colspan="5" class="p-2 border text-right">TOTAL</td>
-        <td class="p-2 border num">${fmt(totals.custUsd)}</td>
-        <td class="p-2 border"></td>
-        <td class="p-2 border num">${fmt(totals.custFreight)}</td>
-        <td class="p-2 border num">${fmt(totals.custIns)}</td>
+        <td class="p-2 border num">${fmt(totals.custUsd)}</td><td class="p-2 border"></td>
+        <td class="p-2 border num">${fmt(totals.custFreight)}</td><td class="p-2 border num">${fmt(totals.custIns)}</td>
         <td class="p-2 border num text-sky-900">${fmt(totals.dpv)}</td>
-        <td class="p-2 border num">${fmt(totals.lcUsd)}</td>
-        <td class="p-2 border"></td>
-        <td class="p-2 border num">${fmt(totals.lcFreight)}</td>
-        <td class="p-2 border num">${fmt(totals.lcIns)}</td>
+        <td class="p-2 border num">${fmt(totals.lcUsd)}</td><td class="p-2 border"></td>
+        <td class="p-2 border num">${fmt(totals.lcFreight)}</td><td class="p-2 border num">${fmt(totals.lcIns)}</td>
         <td class="p-2 border num text-emerald-900">${fmt(totals.cif)}</td>
         <td class="p-2 border num text-amber-900">${fmt(totals.diff)}</td>
-        <td class="p-2 border num">${fmt(totals.duty)}</td>
-        <td class="p-2 border num">${fmt(totals.excise)}</td>
-        <td class="p-2 border num">${fmt(totals.surTax)}</td>
-        <td class="p-2 border num">${fmt(totals.social)}</td>
-        <td class="p-2 border num">${fmt(totals.custOthers)}</td>
-        <td class="p-2 border num">${fmt(totals.inland)}</td>
-        <td class="p-2 border num">${fmt(totals.banks)}</td>
-        <td class="p-2 border num">${fmt(totals.warehouse)}</td>
-        <td class="p-2 border num">${fmt(totals.transit)}</td>
-        <td class="p-2 border num">${fmt(totals.contMeas)}</td>
-        <td class="p-2 border num">${fmt(totals.insModjo)}</td>
-        <td class="p-2 border num">${fmt(totals.loadUnload)}</td>
+        <td class="p-2 border num">${fmt(totals.duty)}</td><td class="p-2 border num">${fmt(totals.excise)}</td>
+        <td class="p-2 border num">${fmt(totals.surTax)}</td><td class="p-2 border num">${fmt(totals.social)}</td>
+        <td class="p-2 border num">${fmt(totals.custOthers)}</td><td class="p-2 border num">${fmt(totals.inland)}</td>
+        <td class="p-2 border num">${fmt(totals.banks)}</td><td class="p-2 border num">${fmt(totals.warehouse)}</td>
+        <td class="p-2 border num">${fmt(totals.transit)}</td><td class="p-2 border num">${fmt(totals.contMeas)}</td>
+        <td class="p-2 border num">${fmt(totals.insModjo)}</td><td class="p-2 border num">${fmt(totals.loadUnload)}</td>
         <td class="p-2 border num text-sky-900">${fmt(totals.costCustom)}</td>
         <td class="p-2 border num text-emerald-900">${fmt(totals.costLc)}</td>
-        <td class="p-2 border num">${fmt(totals.vat)}</td>
-        <td class="p-2 border num">${fmt(totals.withTax)}</td>
+        <td class="p-2 border num">${fmt(totals.vat)}</td><td class="p-2 border num">${fmt(totals.withTax)}</td>
         <td class="p-2 border no-print"></td>
+      </tr>`;
+    }
+
+    function renderDashboard() {
+      const tb = document.getElementById('dashBankTbody');
+      const tf = document.getElementById('dashBankTfoot');
+      if (!tb || !tf) return;
+
+      const bankOrder = ['Awash Bank (AB)', 'Zemen Bank (ZE)', 'Siinqee Bank (SIB)', 'Gadaa Bank (GD)', 'Other Banks'];
+      const map = {};
+      bankOrder.forEach(b => {
+        map[b] = { name: b, count: 0, cif: 0, dpv: 0, diff: 0, duty: 0, excise: 0, surTax: 0, social: 0, banks: 0, inland: 0, costDpv: 0, costLc: 0 };
+      });
+
+      const grand = { count: 0, cif: 0, dpv: 0, diff: 0, duty: 0, excise: 0, surTax: 0, social: 0, banks: 0, inland: 0, costDpv: 0, costLc: 0 };
+
+      (window.state.summary || []).forEach(r => {
+        const c = calcSummaryRow(r);
+        const bName = detectBankFromPermit(r.bankPermit);
+        const b = map[bName];
+        b.count += 1; b.cif += c.cif; b.dpv += c.dpv; b.diff += c.diff;
+        b.duty += num(r.duty); b.excise += num(r.excise); b.surTax += num(r.surTax);
+        b.social += num(r.social); b.banks += num(r.banks); b.inland += num(r.inland);
+        b.costDpv += c.costCustom; b.costLc += c.costLc;
+
+        grand.count += 1; grand.cif += c.cif; grand.dpv += c.dpv; grand.diff += c.diff;
+        grand.duty += num(r.duty); grand.excise += num(r.excise); grand.surTax += num(r.surTax);
+        grand.social += num(r.social); grand.banks += num(r.banks); grand.inland += num(r.inland);
+        grand.costDpv += c.costCustom; grand.costLc += c.costLc;
+      });
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('dashTotCif', fmt(grand.cif));
+      setTxt('dashTotDpv', fmt(grand.dpv));
+      setTxt('dashTotDiff', fmt(grand.diff));
+      setTxt('dashTotCostDpv', fmt(grand.costDpv));
+      setTxt('dashTotCostLc', fmt(grand.costLc));
+      setTxt('dashDuty', fmt(grand.duty));
+      setTxt('dashExcise', fmt(grand.excise));
+      setTxt('dashSurTax', fmt(grand.surTax));
+      setTxt('dashSocial', fmt(grand.social));
+      setTxt('dashBanks', fmt(grand.banks));
+      setTxt('dashInland', fmt(grand.inland));
+      setTxt('dashDecCount', `${grand.count} Declaration${grand.count === 1 ? '' : 's'}`);
+
+      tb.innerHTML = bankOrder.map(k => {
+        const b = map[k];
+        return `<tr class="hover:bg-slate-50">
+          <td class="p-2.5 border font-bold text-slate-900">${b.name}</td>
+          <td class="p-2.5 border text-center font-semibold">${b.count}</td>
+          <td class="p-2.5 border num bg-emerald-50/40 font-semibold text-emerald-900">${fmt(b.cif)}</td>
+          <td class="p-2.5 border num bg-sky-50/40 font-semibold text-sky-900">${fmt(b.dpv)}</td>
+          <td class="p-2.5 border num bg-amber-50/40 font-semibold ${b.diff < 0 ? 'text-rose-700' : 'text-amber-800'}">${fmt(b.diff)}</td>
+          <td class="p-2.5 border num">${fmt(b.duty)}</td>
+          <td class="p-2.5 border num">${fmt(b.excise)}</td>
+          <td class="p-2.5 border num">${fmt(b.surTax)}</td>
+          <td class="p-2.5 border num">${fmt(b.banks)}</td>
+          <td class="p-2.5 border num">${fmt(b.inland)}</td>
+          <td class="p-2.5 border num font-bold bg-slate-50">${fmt(b.costDpv)}</td>
+          <td class="p-2.5 border num font-bold bg-indigo-50/40 text-indigo-900">${fmt(b.costLc)}</td>
+        </tr>`;
+      }).join('');
+
+      tf.innerHTML = `<tr>
+        <td class="p-2.5 border">GRAND TOTAL</td>
+        <td class="p-2.5 border text-center">${grand.count}</td>
+        <td class="p-2.5 border num text-emerald-900">${fmt(grand.cif)}</td>
+        <td class="p-2.5 border num text-sky-900">${fmt(grand.dpv)}</td>
+        <td class="p-2.5 border num ${grand.diff < 0 ? 'text-rose-700' : 'text-amber-900'}">${fmt(grand.diff)}</td>
+        <td class="p-2.5 border num">${fmt(grand.duty)}</td>
+        <td class="p-2.5 border num">${fmt(grand.excise)}</td>
+        <td class="p-2.5 border num">${fmt(grand.surTax)}</td>
+        <td class="p-2.5 border num">${fmt(grand.banks)}</td>
+        <td class="p-2.5 border num">${fmt(grand.inland)}</td>
+        <td class="p-2.5 border num">${fmt(grand.costDpv)}</td>
+        <td class="p-2.5 border num text-indigo-900">${fmt(grand.costLc)}</td>
       </tr>`;
     }
 
@@ -1320,10 +1541,10 @@
     }
 
     function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(window.state, null, 2)], { type: 'application/json' });
+      const blob = new Blob([xml], { type: 'application/xml;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `Advantage_Import_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `Advantage_Import_and_UnitCost_${decNo.replace(/[\/\\]/g, '-')}.xml`;
       a.click();
     }
 
@@ -1697,6 +1918,7 @@
 
     function renderAll() {
       renderKPIs();
+      renderDashboard();
       renderSummary();
       renderBreakdown();
       renderConsolidatedSummary();
@@ -1789,8 +2011,11 @@
     };
 
     window.manualSaveNow = async function () {
+      try {
+        localStorage.setItem('ai_import_cost_state_v1', JSON.stringify(window.state || {}));
+      } catch (e) { console.error(e); }
       await window.pushStateToCloud();
-      if (typeof showToast === 'function') showToast('መረጃው በCloud ላይ በትክክል ተቀምጧል!');
+      if (typeof showToast === 'function') showToast('መረጃው በLocal እና በCloud ላይ በትክክል ተቀምጧል!');
     };
 
     initAutoCloudSync();
