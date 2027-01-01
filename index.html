@@ -916,6 +916,14 @@
       return 'Other Banks';
     }
 
+    function selectActiveDec(decNo) {
+      window.state.activeDecNo = decNo;
+      if (!window.state.declarationFolders[decNo]) {
+        window.state.declarationFolders[decNo] = [];
+      }
+      renderAll();
+    }
+
     function getActiveSummary() {
       return (window.state.summary || []).find(r => r.decNo === window.state.activeDecNo) || window.state.summary[0] || null;
     }
