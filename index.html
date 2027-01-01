@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Advantage Import" />
   <title>Advantage Industrials PLC — Import &amp; Unit Cost (OF/AI/FD/026)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -264,7 +268,11 @@
         </div>
 
         <!-- Grand Total Cost Breakdown Cards -->
-        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-teal-500 hover:shadow-md transition">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total LC USD ($)</p>
+            <p id="dashTotLcUsd" class="text-base font-extrabold text-teal-700 mt-1 num">0.00</p>
+          </div>
           <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-emerald-500 hover:shadow-md transition">
             <p class="text-[10px] font-bold text-slate-500 uppercase">Total CIF (L/C)</p>
             <p id="dashTotCif" class="text-base font-extrabold text-emerald-700 mt-1 num">0.00</p>
@@ -318,7 +326,7 @@
         <!-- Bank Summary Table -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
           <div class="px-4 py-2.5 bg-slate-900 text-white text-xs font-bold flex justify-between items-center">
-            <span>Total Import Amount &amp; Variance Summary by Bank (AB / ZE / SIB / GD)</span>
+            <span>Total Import Amount &amp; Variance Summary by Bank (Click any bank to see its declarations)</span>
             <span id="dashDecCount" class="text-[11px] text-sky-200 font-semibold">0 Declarations</span>
           </div>
           <table class="w-full text-xs border-collapse">
@@ -326,6 +334,8 @@
               <tr>
                 <th class="p-2.5 border text-left">Bank Name (Permit Prefix)</th>
                 <th class="p-2.5 border text-center">Decls</th>
+                <th class="p-2.5 border text-right bg-teal-50">Total LC USD ($)</th>
+                <th class="p-2.5 border text-right bg-cyan-50">Total Cust. USD ($)</th>
                 <th class="p-2.5 border text-right bg-emerald-50">Total CIF (L/C)</th>
                 <th class="p-2.5 border text-right bg-sky-50">Total DPV (Customs)</th>
                 <th class="p-2.5 border text-right bg-amber-50">Diff (DPV − CIF)</th>
@@ -1005,27 +1015,30 @@
       const bankOrder = ['Awash Bank (AB)', 'Zemen Bank (ZE)', 'Siinqee Bank (SIB)', 'Gadaa Bank (GD)', 'Other Banks'];
       const map = {};
       bankOrder.forEach(b => {
-        map[b] = { name: b, count: 0, cif: 0, dpv: 0, diff: 0, duty: 0, excise: 0, surTax: 0, social: 0, banks: 0, inland: 0, costDpv: 0, costLc: 0 };
+        map[b] = { name: b, count: 0, lcUsd: 0, custUsd: 0, cif: 0, dpv: 0, diff: 0, duty: 0, excise: 0, surTax: 0, social: 0, banks: 0, inland: 0, costDpv: 0, costLc: 0 };
       });
 
-      const grand = { count: 0, cif: 0, dpv: 0, diff: 0, duty: 0, excise: 0, surTax: 0, social: 0, banks: 0, inland: 0, costDpv: 0, costLc: 0 };
+      const grand = { count: 0, lcUsd: 0, custUsd: 0, cif: 0, dpv: 0, diff: 0, duty: 0, excise: 0, surTax: 0, social: 0, banks: 0, inland: 0, costDpv: 0, costLc: 0 };
 
       (window.state.summary || []).forEach(r => {
         const c = calcSummaryRow(r);
         const bName = detectBankFromPermit(r.bankPermit);
         const b = map[bName];
-        b.count += 1; b.cif += c.cif; b.dpv += c.dpv; b.diff += c.diff;
+        b.count += 1; b.lcUsd += num(r.lcUsd); b.custUsd += num(r.custUsd);
+        b.cif += c.cif; b.dpv += c.dpv; b.diff += c.diff;
         b.duty += num(r.duty); b.excise += num(r.excise); b.surTax += num(r.surTax);
         b.social += num(r.social); b.banks += num(r.banks); b.inland += num(r.inland);
         b.costDpv += c.costCustom; b.costLc += c.costLc;
 
-        grand.count += 1; grand.cif += c.cif; grand.dpv += c.dpv; grand.diff += c.diff;
+        grand.count += 1; grand.lcUsd += num(r.lcUsd); grand.custUsd += num(r.custUsd);
+        grand.cif += c.cif; grand.dpv += c.dpv; grand.diff += c.diff;
         grand.duty += num(r.duty); grand.excise += num(r.excise); grand.surTax += num(r.surTax);
         grand.social += num(r.social); grand.banks += num(r.banks); grand.inland += num(r.inland);
         grand.costDpv += c.costCustom; grand.costLc += c.costLc;
       });
 
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('dashTotLcUsd', fmt(grand.lcUsd));
       setTxt('dashTotCif', fmt(grand.cif));
       setTxt('dashTotDpv', fmt(grand.dpv));
       setTxt('dashTotDiff', fmt(grand.diff));
@@ -1041,9 +1054,11 @@
 
       tb.innerHTML = bankOrder.map(k => {
         const b = map[k];
-        return `<tr class="hover:bg-slate-50">
-          <td class="p-2.5 border font-bold text-slate-900">${b.name}</td>
-          <td class="p-2.5 border text-center font-semibold">${b.count}</td>
+        return `<tr onclick="openBankDeclarationsModal('${b.name}')" title="Click to view ${b.name} declarations" class="hover:bg-sky-50 cursor-pointer transition">
+          <td class="p-2.5 border font-bold text-sky-900 underline decoration-sky-300 underline-offset-2">${b.name}</td>
+          <td class="p-2.5 border text-center font-bold text-sky-700">${b.count}</td>
+          <td class="p-2.5 border num bg-teal-50/40 font-semibold text-teal-900">${fmt(b.lcUsd)}</td>
+          <td class="p-2.5 border num bg-cyan-50/40 font-semibold text-cyan-900">${fmt(b.custUsd)}</td>
           <td class="p-2.5 border num bg-emerald-50/40 font-semibold text-emerald-900">${fmt(b.cif)}</td>
           <td class="p-2.5 border num bg-sky-50/40 font-semibold text-sky-900">${fmt(b.dpv)}</td>
           <td class="p-2.5 border num bg-amber-50/40 font-semibold ${b.diff < 0 ? 'text-rose-700' : 'text-amber-800'}">${fmt(b.diff)}</td>
@@ -1060,6 +1075,8 @@
       tf.innerHTML = `<tr>
         <td class="p-2.5 border">GRAND TOTAL</td>
         <td class="p-2.5 border text-center">${grand.count}</td>
+        <td class="p-2.5 border num text-teal-900">${fmt(grand.lcUsd)}</td>
+        <td class="p-2.5 border num text-cyan-900">${fmt(grand.custUsd)}</td>
         <td class="p-2.5 border num text-emerald-900">${fmt(grand.cif)}</td>
         <td class="p-2.5 border num text-sky-900">${fmt(grand.dpv)}</td>
         <td class="p-2.5 border num ${grand.diff < 0 ? 'text-rose-700' : 'text-amber-900'}">${fmt(grand.diff)}</td>
@@ -1073,83 +1090,69 @@
       </tr>`;
     }
 
-    function updateSummary(i, field, val) {
-      const textFields = ['date', 'decNo', 'bankPermit', 'bolNo'];
-      const oldDec = window.state.summary[i].decNo;
-      window.state.summary[i][field] = textFields.includes(field) ? val.trim() : num(val);
-      if (field === 'decNo' && oldDec !== val.trim()) {
-        if (!window.state.declarationFolders[val.trim()]) {
-          window.state.declarationFolders[val.trim()] = window.state.declarationFolders[oldDec] || [];
-        }
-        window.state.activeDecNo = val.trim();
+    function openBankDeclarationsModal(bankName) {
+      const list = (window.state.summary || []).filter(r => detectBankFromPermit(r.bankPermit) === bankName);
+      document.getElementById('modalTitle').textContent = `${bankName} — ${list.length} Declaration${list.length === 1 ? '' : 's'}`;
+      const modalBox = document.querySelector('#appModal > div');
+      if (modalBox) {
+        modalBox.classList.remove('max-w-lg');
+        modalBox.classList.add('max-w-4xl');
       }
-      addAudit(`Updated Summary row ${window.state.summary[i].decNo} (${field})`);
-      window.saveState();
-      renderAll();
-    }
-
-    function selectActiveDec(decNo) {
-      window.state.activeDecNo = decNo;
-      if (!window.state.declarationFolders[decNo]) window.state.declarationFolders[decNo] = [];
-      renderAll();
-    }
-
-    function addSummaryRow() {
-      const decNo = `NEW-${Math.floor(1000 + Math.random() * 9000)}/26`;
-      window.state.summary.push({
-        date: '', decNo, bankPermit: '', bolNo: '',
-        custUsd: 0, custRate: 161, custFreight: 0, custIns: 0,
-        lcUsd: 0, lcRate: 162, lcFreight: 0, lcIns: 0,
-        duty: 0, excise: 0, surTax: 0, social: 0, custOthers: 0,
-        inland: 0, banks: 0, warehouse: 0, transit: 0,
-        contMeas: 0, insModjo: 0, loadUnload: 0, vat: 0, withTax: 0
-      });
-      window.state.declarationFolders[decNo] = [];
-      window.state.activeDecNo = decNo;
-      addAudit(`Added Summary declaration ${decNo}`);
-      window.saveState();
-      renderAll();
-    }
-
-    function deleteSummaryRow(i) {
-      if (window.currentUser?.role === 'Junior Accountant') return showToast('Permission denied.', 'err');
-      const dec = window.state.summary[i].decNo;
-      window.state.summary.splice(i, 1);
-      addAudit(`Deleted Summary declaration ${dec}`);
-      window.saveState();
-      renderAll();
-    }
-
-    function syncFolderSelector() {
-      const sel = document.getElementById('folderSelector');
-      const allDecs = new Set([
-        ...(window.state.summary || []).map(s => s.decNo).filter(Boolean),
-        ...Object.keys(window.state.declarationFolders || {})
-      ]);
-      sel.innerHTML = Array.from(allDecs).map(d => {
-        const cnt = (window.state.declarationFolders[d] || []).length;
-        const label = cnt > 0 ? `${d} (${cnt} items saved)` : `${d} (Empty folder)`;
-        return `<option value="${d}" ${d === window.state.activeDecNo ? 'selected' : ''}>${label}</option>`;
-      }).join('');
-    }
-
-    function switchDeclarationFolder(decNo) {
-      if (!decNo) return;
-      window.state.activeDecNo = decNo;
-      if (!window.state.declarationFolders[decNo]) window.state.declarationFolders[decNo] = [];
-      renderAll();
-    }
-
-    function openFolderModal(mode) {
-      const active = window.state.activeDecNo || '';
-      document.getElementById('modalTitle').textContent = mode === 'new' ? 'Create New Declaration Folder' : 'Rename Declaration Folder';
-      document.getElementById('modalBody').innerHTML = `
-        <label class="block text-xs font-semibold text-slate-700">Declaration Number</label>
-        <input id="modalDecInput" type="text" value="${mode === 'edit' ? active : ''}" placeholder="e.g. 4-15909/26" class="tbl-input py-2" />
-      `;
+      if (!list.length) {
+        document.getElementById('modalBody').innerHTML = `<p class="text-slate-500 text-xs">No declarations found for ${bankName}.</p>`;
+      } else {
+        let totLcUsd = 0, totCustUsd = 0, totCif = 0, totDpv = 0;
+        const rowsHtml = list.map(r => {
+          const c = calcSummaryRow(r);
+          totLcUsd += num(r.lcUsd);
+          totCustUsd += num(r.custUsd);
+          totCif += c.cif;
+          totDpv += c.dpv;
+          return `<tr class="hover:bg-slate-50">
+            <td class="p-2 border font-bold text-sky-900">${r.decNo || '-'}</td>
+            <td class="p-2 border">${r.date || '-'}</td>
+            <td class="p-2 border">${r.bankPermit || '-'}</td>
+            <td class="p-2 border num text-teal-800 font-semibold">${fmt(r.lcUsd)}</td>
+            <td class="p-2 border num text-cyan-800">${fmt(r.custUsd)}</td>
+            <td class="p-2 border num text-emerald-800">${fmt(c.cif)}</td>
+            <td class="p-2 border num text-sky-800">${fmt(c.dpv)}</td>
+            <td class="p-2 border text-center">
+              <button onclick="closeModal(); selectActiveDec('${r.decNo}'); switchTab('breakdown');" class="px-2 py-1 rounded bg-sky-700 text-white text-[11px] font-semibold hover:bg-sky-600">Open</button>
+            </td>
+          </tr>`;
+        }).join('');
+        document.getElementById('modalBody').innerHTML = `
+          <div class="overflow-x-auto max-h-96">
+            <table class="w-full text-xs border-collapse">
+              <thead class="bg-slate-100 sticky top-0">
+                <tr>
+                  <th class="p-2 border text-left">DEC-NO</th>
+                  <th class="p-2 border text-left">Date</th>
+                  <th class="p-2 border text-left">Bank Permit</th>
+                  <th class="p-2 border text-right">LC USD ($)</th>
+                  <th class="p-2 border text-right">Cust. USD ($)</th>
+                  <th class="p-2 border text-right">CIF (Birr)</th>
+                  <th class="p-2 border text-right">DPV (Birr)</th>
+                  <th class="p-2 border text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+              <tfoot class="bg-slate-200 font-bold">
+                <tr>
+                  <td colspan="3" class="p-2 border text-right">TOTAL</td>
+                  <td class="p-2 border num text-teal-900">${fmt(totLcUsd)}</td>
+                  <td class="p-2 border num text-cyan-900">${fmt(totCustUsd)}</td>
+                  <td class="p-2 border num text-emerald-900">${fmt(totCif)}</td>
+                  <td class="p-2 border num text-sky-900">${fmt(totDpv)}</td>
+                  <td class="p-2 border"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        `;
+      }
       document.getElementById('modalFooter').innerHTML = `
-        <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-semibold">Cancel</button>
-        <button onclick="saveFolderModal('${mode}')" class="px-3 py-1.5 rounded-lg bg-sky-700 text-white text-xs font-semibold">Save</button>
+        <button onclick="closeModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Close</button>
       `;
       document.getElementById('appModal').classList.remove('hidden');
       document.getElementById('appModal').classList.add('flex');
@@ -1526,6 +1529,39 @@
         m.classList.add('hidden');
         m.classList.remove('flex');
       }
+      const modalBox = document.querySelector('#appModal > div');
+      if (modalBox) {
+        modalBox.classList.remove('max-w-4xl');
+        modalBox.classList.add('max-w-lg');
+      }
+    }
+
+    let cloudDb = null, cloudUser = null, cloudDocRef = null, ignoreNextRemoteSnapshot = false;
+
+    function updateSyncBadgeUI(text, status = 'ok') {
+      const badge = document.getElementById('syncStatusBadge');
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = status === 'ok'
+        ? 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-100 border border-emerald-400/30'
+        : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-100 border border-amber-400/30';
+    }
+
+    function initAutoCloudSync() {
+      updateSyncBadgeUI('Offline / Local Mode', 'warn');
+    }
+
+    function syncFolderSelector() {
+      const sel = document.getElementById('folderSelector');
+      if (!sel) return;
+      const allDecs = new Set([
+        ...(window.state.summary || []).map(s => s.decNo).filter(Boolean),
+        ...Object.keys(window.state.declarationFolders || {})
+      ]);
+      sel.innerHTML = Array.from(allDecs).map(d => {
+        const cnt = (window.state.declarationFolders[d] || []).length;
+        return `<option value="${d}" ${d === window.state.activeDecNo ? 'selected' : ''}>${d} (${cnt} items)</option>`;
+      }).join('');
     }
 
     function renderAudit() {
@@ -1540,265 +1576,16 @@
       `).join('');
     }
 
-    function exportBackupJSON() {
-      const blob = new Blob([xml], { type: 'application/xml;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Advantage_Import_and_UnitCost_${decNo.replace(/[\/\\]/g, '-')}.xml`;
-      a.click();
-    }
-
-    function importBackupJSON(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (parsed && typeof parsed === 'object') {
-            window.state = parsed;
-            addAudit(`Restored backup from ${file.name}`);
-            window.saveState();
-            renderAll();
-            showToast('Backup restored successfully!');
-          } else {
-            showToast('Invalid backup file format.', 'err');
-          }
-        } catch (err) {
-          console.error(err);
-          showToast('Failed to parse backup JSON.', 'err');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function updateActiveLcNo(val) {
-      const s = getActiveSummary();
-      if (!s) return;
-      s.lcNo = val.trim();
-      addAudit(`Updated LC NO for ${s.decNo} to ${s.lcNo}`);
-      window.saveState();
-    }
-
-    function updateActiveContainerNo(val) {
-      const s = getActiveSummary();
-      if (!s) return;
-      s.containerNo = val.trim();
-      addAudit(`Updated Container No for ${s.decNo} to ${s.containerNo}`);
-      window.saveState();
-    }
-
-    function getOfficialHeaderHtml() {
-      const s = getActiveSummary() || {};
-      const decNo = window.state.activeDecNo || s.decNo || '-';
-      const lcNo = s.lcNo || '-';
-      const permitNo = s.bankPermit || '-';
-      const containerNo = s.containerNo || '-';
-      return `
-        <table border="1" cellspacing="0" cellpadding="6" style="width:100%; border-collapse:collapse; font-family:Arial,sans-serif; margin-bottom:10px; border:2px solid #0f172a;">
-          <tr>
-            <td colspan="4" style="vertical-align:middle; text-align:center; background:#0f172a; color:#ffffff; font-weight:bold; font-size:13px; letter-spacing:0.5px;">
-              ADVANTAGE INDUSTRIALS
-            </td>
-            <td colspan="26" style="text-align:center; vertical-align:middle;">
-              <div style="font-size:10px; text-align:left; font-weight:bold;">Company Name:</div>
-              <div style="font-size:16px; font-weight:bold; color:#0f172a;">አድቫንቴጅ ኢንዱስትሪያል ኃ/የተ/የግ/ማህበር</div>
-              <div style="font-size:14px; font-weight:bold; color:#0f172a;">ADVANTAGE INDUSTRIALS</div>
-            </td>
-            <td colspan="5" style="vertical-align:top; font-size:11px;">
-              <div style="font-weight:bold;">Document No.:</div>
-              <div style="font-weight:bold; margin-top:4px; color:#0f172a;">OF/AI/FD/026</div>
-            </td>
-          </tr>
-          <tr>
-            <td colspan="4" style="font-weight:bold; font-size:12px; vertical-align:middle; color:#0f172a;">Title:</td>
-            <td colspan="26" style="text-align:center; vertical-align:middle;">
-              <div style="font-size:14px; font-weight:bold; color:#0f172a;">IMPORT COST BREAKDOWN FORMAT</div>
-            </td>
-            <td colspan="2" style="text-align:center; font-size:10px;">
-              <div style="font-weight:bold;">Issue No.:</div>
-              <div style="font-weight:bold; margin-top:4px;">1</div>
-            </td>
-            <td colspan="3" style="text-align:center; font-size:10px;">
-              <div style="font-weight:bold;">Page No.:</div>
-              <div style="font-weight:bold; margin-top:4px;">Page 01 of 01</div>
-            </td>
-          </tr>
-          <tr style="font-style:italic; font-weight:bold; font-size:11px; background:#f8fafc;">
-            <td colspan="4">LC NO</td>
-            <td colspan="31">${lcNo}</td>
-          </tr>
-          <tr style="font-style:italic; font-weight:bold; font-size:11px; background:#f8fafc;">
-            <td colspan="4">Bank Permit No</td>
-            <td colspan="31">${permitNo}</td>
-          </tr>
-          <tr style="font-style:italic; font-weight:bold; font-size:11px; background:#f8fafc;">
-            <td colspan="4">Container No / Bill of Lading</td>
-            <td colspan="31">${containerNo}</td>
-          </tr>
-          <tr style="font-weight:bold; font-size:11px; background:#ecfdf5;">
-            <td colspan="35" style="text-align:left; color:#0f172a;">Decl.No ${decNo}</td>
-          </tr>
-        </table>`;
-    }
-
-    async function exportExcelWithFormulas() {
-      const s = getActiveSummary() || {};
-      const rows = getActiveBreakdownRows();
-      const decNo = window.state.activeDecNo || s.decNo || '-';
-      const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      const cellStr = (v, style = '') => `<Cell${style ? ` ss:StyleID="${style}"` : ''}><Data ss:Type="String">${esc(v)}</Data></Cell>`;
-      const cellNum = (v, style = 'num') => `<Cell ss:StyleID="${style}"><Data ss:Type="Number">${num(v)}</Data></Cell>`;
-      const cellFmla = (f, style = 'num') => `<Cell ss:StyleID="${style}" ss:Formula="${esc(f)}"><Data ss:Type="Number">0</Data></Cell>`;
-
-      // ---- SHEET 1: Import Summary ----
-      const sumHeaders = [
-        'DATE','DEC-NO','BANK PERMIT','BOL NO','LC NO',
-        'Cust. USD','Cust. Rate','Cust. Freight','Cust. Ins.','DPV (Birr)',
-        'LC USD','LC Rate','LC Freight','LC Ins.','CIF (Birr)','DIFF (DPV-CIF)',
-        'Duty','Excise','Sur-Tax','Social Fee','Cust. Others','Inland Frt','Banks','Warehouse','Transit','Cont. Meas.','Ins. Modjo','Load/Unload',
-        'COST CUSTOM (DPV)','COST L/C (CIF)','VAT','WITH'
-      ];
-      const sumRowsXml = (window.state.summary || []).map((r) => `<Row>
-        ${cellStr(r.date || '', 'txt')}${cellStr(r.decNo || '', 'txt')}${cellStr(r.bankPermit || '', 'txt')}${cellStr(r.bolNo || '', 'txt')}${cellStr(r.lcNo || '', 'txt')}
-        ${cellNum(r.custUsd)}${cellNum(r.custRate)}${cellNum(r.custFreight)}${cellNum(r.custIns)}
-        ${cellFmla(`=(RC[-4]*RC[-3])+RC[-2]+RC[-1]`, 'boldNum')}
-        ${cellNum(r.lcUsd)}${cellNum(r.lcRate)}${cellNum(r.lcFreight)}${cellNum(r.lcIns)}
-        ${cellFmla(`=(RC[-4]*RC[-3])+RC[-2]+RC[-1]`, 'boldNum')}
-        ${cellFmla(`=RC[-6]-RC[-1]`, 'boldNum')}
-        ${cellNum(r.duty)}${cellNum(r.excise)}${cellNum(r.surTax)}${cellNum(r.social)}${cellNum(r.custOthers)}
-        ${cellNum(r.inland)}${cellNum(r.banks)}${cellNum(r.warehouse)}${cellNum(r.transit)}${cellNum(r.contMeas)}${cellNum(r.insModjo)}${cellNum(r.loadUnload)}
-        ${cellFmla(`=RC[-19]+SUM(RC[-12]:RC[-1])`, 'boldNum')}
-        ${cellFmla(`=RC[-15]+SUM(RC[-13]:RC[-2])`, 'boldNum')}
-        ${cellNum(r.vat)}${cellNum(r.withTax)}
-      </Row>`).join('');
-
-      // ---- SHEET 2: Unit Cost Breakdown ----
-      const activeSumIdx = Math.max(0, (window.state.summary || []).findIndex(x => x.decNo === decNo));
-      const sumRefRow = activeSumIdx + 3;
-      const uFirst = 8;
-      const uCount = Math.max(1, rows.length);
-      const uLast = uFirst + uCount - 1;
-      const uTot = uLast + 1;
-
-      const uHeaders = [
-        'PART NAME','PART NO / HS CODE','Unit','Qty',
-        'Unit USD','Total USD','LC Birr','Sea Freight','Insurance','Total LC Birr',
-        'Portfolio (Cust.)','Cust. Unit USD','Cust. USD','Cust. Freight','Cust. Ins.','Customs Birr (DPV)','Diff (Cust. - LC)',
-        'Duty','Excise','Sur-Tax','Social','Cust. Others',
-        'Portfolio (L/C)','Inland','Banks','Warehouse','Transit','Cont. Meas.','Ins. Modjo','Load/Unload',
-        'Total Costs (DPV)','Total L/C Cost (CIF)','Unit Price','Item Code','GRV No'
-      ];
-
-      const uBodyXml = rows.map((r) => `<Row>
-        ${cellStr(r.name || '', 'txt')}${cellStr(r.hs || '', 'txt')}${cellStr(r.unit || '', 'txt')}${cellNum(r.qty)}
-        ${cellNum(r.unitUsd)}
-        ${cellFmla(`=RC[-2]*RC[-1]`)}
-        ${cellFmla(`=RC[-1]*'Import Summary'!R${sumRefRow}C12`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C13*RC[15]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C14*RC[14]`)}
-        ${cellFmla(`=SUM(RC[-3]:RC[-1])`, 'boldNum')}
-        ${cellFmla(`=IF(R${uTot}C13=0,0,RC[2]/R${uTot}C13)`, 'port')}
-        ${cellNum(r.custUnitUsd || r.unitUsd)}
-        ${cellFmla(`=RC[-9]*RC[-1]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C8*RC[-3]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C9*RC[-4]`)}
-        ${cellFmla(`=(RC[-3]*'Import Summary'!R${sumRefRow}C7)+RC[-2]+RC[-1]`, 'boldNum')}
-        ${cellFmla(`=RC[-1]-RC[-7]`, 'boldNum')}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C17*RC[-7]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C18*RC[-8]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C19*RC[-9]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C20*RC[-10]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C21*RC[-11]`)}
-        ${cellFmla(`=IF(R${uTot}C6=0,0,RC[-17]/R${uTot}C6)`, 'port')}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C22*RC[-1]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C23*RC[-2]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C24*RC[-3]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C25*RC[-4]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C26*RC[-5]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C27*RC[-6]`)}
-        ${cellFmla(`='Import Summary'!R${sumRefRow}C28*RC[-7]`)}
-        ${cellFmla(`=RC[-15]+SUM(RC[-13]:RC[-9])+SUM(RC[-7]:RC[-1])`, 'boldNum')}
-        ${cellFmla(`=RC[-22]+SUM(RC[-14]:RC[-10])+SUM(RC[-8]:RC[-2])`, 'boldNum')}
-        ${cellFmla(`=IF(RC[-29]=0,0,MAX(RC[-2],RC[-1])/RC[-29])`, 'boldNum')}
-        ${cellStr(r.itemCode || '', 'txt')}${cellStr(r.grv || '', 'txt')}
-      </Row>`).join('');
-
-      const uSumCell = (colIdx) => cellFmla(`=SUM(R${uFirst}C${colIdx}:R${uLast}C${colIdx})`, 'boldNum');
-      const uTotalXml = `<Row>
-        <Cell ss:MergeAcross="2" ss:StyleID="hdr"><Data ss:Type="String">TOTAL</Data></Cell>
-        ${uSumCell(4)}<Cell ss:StyleID="boldNum"/>${uSumCell(6)}${uSumCell(7)}${uSumCell(8)}${uSumCell(9)}${uSumCell(10)}
-        ${uSumCell(11)}<Cell ss:StyleID="boldNum"/>${uSumCell(13)}${uSumCell(14)}${uSumCell(15)}${uSumCell(16)}${uSumCell(17)}
-        ${uSumCell(18)}${uSumCell(19)}${uSumCell(20)}${uSumCell(21)}${uSumCell(22)}
-        ${uSumCell(23)}${uSumCell(24)}${uSumCell(25)}${uSumCell(26)}${uSumCell(27)}${uSumCell(28)}${uSumCell(29)}${uSumCell(30)}
-        ${uSumCell(31)}${uSumCell(32)}<Cell ss:StyleID="boldNum"/><Cell ss:StyleID="txt"/><Cell ss:StyleID="txt"/>
-      </Row>`;
-
-      const xml = `<?xml version="1.0"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:o="urn:schemas-microsoft-com:office:office"
- xmlns:x="urn:schemas-microsoft-com:office:excel"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles>
-  <Style ss:ID="title"><Font ss:Bold="1" ss:Size="13" ss:Color="#000000"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
-  <Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#000000"/><Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
-  <Style ss:ID="txt"><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
-  <Style ss:ID="num"><NumberFormat ss:Format="#,##0.00"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
-  <Style ss:ID="boldNum"><Font ss:Bold="1"/><NumberFormat ss:Format="#,##0.00"/><Interior ss:Color="#f1f5f9" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
-  <Style ss:ID="port"><NumberFormat ss:Format="0.0000"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
- </Styles>
- <Worksheet ss:Name="Import Summary">
-  <Table>
-   <Row ss:Height="24"><Cell ss:MergeAcross="31" ss:StyleID="title"><Data ss:Type="String">ADVANTAGE INDUSTRIALS PLC — IMPORT 2027 SUMMARY</Data></Cell></Row>
-   <Row>${sumHeaders.map(h => `<Cell ss:StyleID="hdr"><Data ss:Type="String">${esc(h)}</Data></Cell>`).join('')}</Row>
-   ${sumRowsXml}
-  </Table>
- </Worksheet>
- <Worksheet ss:Name="Unit Cost Breakdown">
-  <Table>
-   <Row ss:Height="28">
-    <Cell ss:MergeAcross="3" ss:StyleID="title"><Data ss:Type="String">ADVANTAGE INDUSTRIALS</Data></Cell>
-    <Cell ss:MergeAcross="25" ss:StyleID="title"><Data ss:Type="String">አድቫንቴጅ ኢንዱስትሪያል ኃ/የተ/የግ/ማህበር  |  ADVANTAGE INDUSTRIALS</Data></Cell>
-    <Cell ss:MergeAcross="4" ss:StyleID="hdr"><Data ss:Type="String">Document No.: OF/AI/FD/026</Data></Cell>
-   </Row>
-   <Row ss:Height="22">
-    <Cell ss:MergeAcross="3" ss:StyleID="hdr"><Data ss:Type="String">Title:</Data></Cell>
-    <Cell ss:MergeAcross="25" ss:StyleID="hdr"><Data ss:Type="String">IMPORT COST BREAKDOWN FORMAT</Data></Cell>
-    <Cell ss:MergeAcross="1" ss:StyleID="hdr"><Data ss:Type="String">Issue No.: 1</Data></Cell>
-    <Cell ss:MergeAcross="2" ss:StyleID="hdr"><Data ss:Type="String">Page 01 of 01</Data></Cell>
-   </Row>
-   <Row><Cell ss:MergeAcross="3" ss:StyleID="txt"><Data ss:Type="String">LC NO</Data></Cell><Cell ss:MergeAcross="30" ss:StyleID="txt"><Data ss:Type="String">${esc(s.lcNo || '-')}</Data></Cell></Row>
-   <Row><Cell ss:MergeAcross="3" ss:StyleID="txt"><Data ss:Type="String">Bank Permit No</Data></Cell><Cell ss:MergeAcross="30" ss:StyleID="txt"><Data ss:Type="String">${esc(s.bankPermit || '-')}</Data></Cell></Row>
-   <Row><Cell ss:MergeAcross="3" ss:StyleID="txt"><Data ss:Type="String">Container No / Bill of Lading</Data></Cell><Cell ss:MergeAcross="30" ss:StyleID="txt"><Data ss:Type="String">${esc(s.containerNo || '-')}</Data></Cell></Row>
-   <Row><Cell ss:MergeAcross="34" ss:StyleID="txt"><Data ss:Type="String">Decl.No ${esc(decNo)}</Data></Cell></Row>
-   <Row>${uHeaders.map(h => `<Cell ss:StyleID="hdr"><Data ss:Type="String">${esc(h)}</Data></Cell>`).join('')}</Row>
-   ${uBodyXml}
-   ${uTotalXml}
-  </Table>
- </Worksheet>
-</Workbook>`;
-
-      const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Advantage_Import_and_UnitCost_${decNo.replace(/[\/\\]/g, '-')}.xls`;
-      a.click();
-    }
-
-    async function exportWordDoc() {
-      const tbl = document.querySelector('#tab-breakdown table:last-of-type')?.outerHTML || '';
-      const doc = `<html><head><meta charset="utf-8"></head><body>${getOfficialHeaderHtml()}${tbl}</body></html>`;
-      const blob = new Blob([doc], { type: 'application/msword' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Advantage_UnitCost_${window.state.activeDecNo || 'export'}.doc`;
-      a.click();
-    }
-
-    function getAllConsolidatedEntries() {
-      const entries = [];
+    function renderConsolidatedSummary() {
+      const detailTb = document.getElementById('consolidatedDetailTbody');
+      const groupedTb = document.getElementById('consolidatedGroupedTbody');
+      if (!detailTb && !groupedTb) return;
+      const search = (document.getElementById('consolidatedSearch')?.value || '').trim().toLowerCase();
       const folders = window.state.declarationFolders || {};
+      const entries = [];
+      const grouped = {};
+      let grandDpv = 0, grandCif = 0;
+
       Object.keys(folders).forEach(decNo => {
         const rows = folders[decNo] || [];
         if (!rows.length) return;
@@ -1807,186 +1594,80 @@
         const totalCustUsdAll = rows.reduce((a, r) => a + (num(r.qty) * num(r.custUnitUsd || r.unitUsd)), 0) || 1;
 
         rows.forEach(r => {
-          const totUsd = num(r.qty) * num(r.unitUsd);
+          const qty = num(r.qty);
+          const totUsd = qty * num(r.unitUsd);
           const lcPort = totUsd / totalLcUsdAll;
           const totLc = (totUsd * num(s.lcRate)) + (num(s.lcFreight) * lcPort) + (num(s.lcIns) * lcPort);
-
-          const custUsd = num(r.qty) * num(r.custUnitUsd || r.unitUsd);
+          const custUsd = qty * num(r.custUnitUsd || r.unitUsd);
           const custPort = custUsd / totalCustUsdAll;
           const custBirr = (custUsd * num(s.custRate)) + (num(s.custFreight) * custPort) + (num(s.custIns) * custPort);
-
           const addCosts =
             (num(s.duty) + num(s.excise) + num(s.surTax) + num(s.social) + num(s.custOthers)) * custPort +
             (num(s.inland) + num(s.banks) + num(s.warehouse) + num(s.transit) + num(s.contMeas) + num(s.insModjo) + num(s.loadUnload)) * lcPort;
-
           const totDpv = custBirr + addCosts;
           const totCif = totLc + addCosts;
-          const unitPrice = num(r.qty) > 0 ? Math.max(totDpv, totCif) / num(r.qty) : 0;
+          const unitPrice = qty > 0 ? Math.max(totDpv, totCif) / qty : 0;
 
-          entries.push({
-            decNo,
-            grv: r.grv || '-',
-            name: (r.name || 'Unnamed Item').trim(),
-            hs: r.hs || '-',
-            unit: r.unit || '-',
-            qty: num(r.qty),
-            totDpv,
-            totCif,
-            unitPrice
-          });
+          const item = { decNo, grv: r.grv || '-', name: (r.name || 'Unnamed').trim(), hs: r.hs || '-', unit: r.unit || 'Kg', qty, totDpv, totCif, unitPrice };
+          const hay = `${item.decNo} ${item.grv} ${item.name} ${item.hs}`.toLowerCase();
+          if (search && !hay.includes(search)) return;
+          entries.push(item);
+          grandDpv += totDpv; grandCif += totCif;
+
+          const key = item.name.toLowerCase();
+          if (!grouped[key]) grouped[key] = { name: item.name, hs: item.hs, unit: item.unit, qty: 0, totDpv: 0, totCif: 0, refs: new Set() };
+          grouped[key].qty += qty; grouped[key].totDpv += totDpv; grouped[key].totCif += totCif;
+          grouped[key].refs.add(`${decNo} (${item.grv})`);
         });
       });
-      return entries;
-    }
 
-    function renderConsolidatedSummary() {
-      const groupedTb = document.getElementById('consolidatedGroupedTbody');
-      const detailTb = document.getElementById('consolidatedDetailTbody');
-      if (!groupedTb || !detailTb) return;
+      const gList = Object.values(grouped);
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('consKpiItems', gList.length);
+      setTxt('consKpiEntries', entries.length);
+      setTxt('consKpiDpv', fmt(grandDpv));
+      setTxt('consKpiCif', fmt(grandCif));
 
-      const q = (document.getElementById('consolidatedSearch')?.value || '').trim().toLowerCase();
-      const all = getAllConsolidatedEntries().filter(e => {
-        if (!q) return true;
-        return e.name.toLowerCase().includes(q) ||
-               e.hs.toLowerCase().includes(q) ||
-               e.decNo.toLowerCase().includes(q) ||
-               e.grv.toLowerCase().includes(q);
-      });
+      if (groupedTb) {
+        groupedTb.innerHTML = gList.length ? gList.map(g => {
+          const avg = g.qty > 0 ? Math.max(g.totDpv, g.totCif) / g.qty : 0;
+          return `<tr class="hover:bg-slate-50">
+            <td class="p-2 border font-semibold">${g.name}</td>
+            <td class="p-2 border">${g.hs}</td>
+            <td class="p-2 border text-center">${g.unit}</td>
+            <td class="p-2 border num">${fmt(g.qty)}</td>
+            <td class="p-2 border num bg-sky-50/40">${fmt(g.totDpv)}</td>
+            <td class="p-2 border num bg-emerald-50/40">${fmt(g.totCif)}</td>
+            <td class="p-2 border num bg-teal-50/40 font-bold text-teal-900">${fmt(avg)}</td>
+            <td class="p-2 border text-[11px] text-slate-600">${Array.from(g.refs).join(', ')}</td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="8" class="p-4 text-center text-slate-400">No items found.</td></tr>`;
+      }
 
-      const groups = {};
-      let grandDpv = 0, grandCif = 0;
-      all.forEach(e => {
-        grandDpv += e.totDpv;
-        grandCif += e.totCif;
-        const key = `${e.name.toLowerCase()}||${e.hs}`;
-        if (!groups[key]) {
-          groups[key] = { name: e.name, hs: e.hs, unit: e.unit, qty: 0, totDpv: 0, totCif: 0, refs: new Set() };
-        }
-        groups[key].qty += e.qty;
-        groups[key].totDpv += e.totDpv;
-        groups[key].totCif += e.totCif;
-        groups[key].refs.add(`${e.decNo} (${e.grv})`);
-      });
-
-      const groupList = Object.values(groups);
-      document.getElementById('consKpiItems').textContent = groupList.length;
-      document.getElementById('consKpiEntries').textContent = all.length;
-      document.getElementById('consKpiDpv').textContent = fmt(grandDpv);
-      document.getElementById('consKpiCif').textContent = fmt(grandCif);
-
-      groupedTb.innerHTML = groupList.length
-        ? groupList.map(g => {
-            const avg = g.qty > 0 ? Math.max(g.totDpv, g.totCif) / g.qty : 0;
-            return `<tr class="hover:bg-slate-50">
-              <td class="p-2 border font-semibold">${g.name}</td>
-              <td class="p-2 border">${g.hs}</td>
-              <td class="p-2 border text-center">${g.unit}</td>
-              <td class="p-2 border num font-bold">${fmt(g.qty)}</td>
-              <td class="p-2 border num font-bold text-sky-900 bg-sky-50/50">${fmt(g.totDpv)}</td>
-              <td class="p-2 border num font-bold text-emerald-900 bg-emerald-50/50">${fmt(g.totCif)}</td>
-              <td class="p-2 border num font-extrabold text-teal-900 bg-teal-50/50">${fmt(avg)}</td>
-              <td class="p-2 border text-[11px] text-slate-600">${Array.from(g.refs).join(', ')}</td>
-            </tr>`;
-          }).join('')
-        : `<tr><td colspan="8" class="p-4 text-center text-slate-400">No matching items found.</td></tr>`;
-
-      detailTb.innerHTML = all.length
-        ? all.map(e => `<tr class="hover:bg-slate-50">
-            <td class="p-2 border font-semibold">${e.decNo}</td>
-            <td class="p-2 border">${e.grv}</td>
-            <td class="p-2 border">${e.name}</td>
-            <td class="p-2 border">${e.hs}</td>
-            <td class="p-2 border text-center">${e.unit}</td>
-            <td class="p-2 border num">${fmt(e.qty)}</td>
-            <td class="p-2 border num text-sky-900">${fmt(e.totDpv)}</td>
-            <td class="p-2 border num text-emerald-900">${fmt(e.totCif)}</td>
-            <td class="p-2 border num font-bold text-teal-900">${fmt(e.unitPrice)}</td>
-          </tr>`).join('')
-        : `<tr><td colspan="9" class="p-4 text-center text-slate-400">No entries found.</td></tr>`;
-    }
-
-    function exportConsolidatedExcel() {
-      const t1 = document.querySelector('#tab-consolidated table:first-of-type')?.outerHTML || '';
-      const t2 = document.querySelector('#tab-consolidated table:last-of-type')?.outerHTML || '';
-      const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8" /></head><body><h2>Advantage Industrials PLC - Consolidated Import Summary</h2><h3>1. Summary by Item</h3>${t1}<br/><h3>2. Detailed Breakdown by Declaration & GRV</h3>${t2}</body></html>`;
-      const blob = new Blob([doc], { type: 'application/vnd.ms-excel' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Advantage_Consolidated_Summary_${new Date().toISOString().slice(0, 10)}.xls`;
-      a.click();
+      if (detailTb) {
+        detailTb.innerHTML = entries.length ? entries.map(e => `<tr class="hover:bg-slate-50">
+          <td class="p-2 border font-semibold">${e.decNo}</td>
+          <td class="p-2 border">${e.grv}</td>
+          <td class="p-2 border">${e.name}</td>
+          <td class="p-2 border">${e.hs}</td>
+          <td class="p-2 border text-center">${e.unit}</td>
+          <td class="p-2 border num">${fmt(e.qty)}</td>
+          <td class="p-2 border num">${fmt(e.totDpv)}</td>
+          <td class="p-2 border num">${fmt(e.totCif)}</td>
+          <td class="p-2 border num font-bold text-teal-900">${fmt(e.unitPrice)}</td>
+        </tr>`).join('') : `<tr><td colspan="9" class="p-4 text-center text-slate-400">No entries found.</td></tr>`;
+      }
     }
 
     function renderAll() {
-      renderKPIs();
-      renderDashboard();
-      renderSummary();
-      renderBreakdown();
-      renderConsolidatedSummary();
-      renderItemMaster();
-      renderUsers();
-      renderAudit();
-    }
-
-    window.addEventListener('load', () => {
-      renderAll();
-    });
-  </script>
-
-  <!-- Firebase SDK (Auto Cloud Sync - No Manual Link Needed) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'advantage-industrials-import';
-    let cloudDb = null, cloudAuth = null, cloudUser = null, cloudDocRef = null, ignoreNextRemoteSnapshot = false;
-
-    function updateSyncBadgeUI(text, status = 'ok') {
-      const badge = document.getElementById('syncStatusBadge');
-      if (!badge) return;
-      badge.textContent = text;
-      badge.className = status === 'ok'
-        ? 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-100 border border-emerald-400/30'
-        : status === 'syncing'
-          ? 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/20 text-sky-100 border border-sky-400/30'
-          : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-100 border border-amber-400/30';
-    }
-
-    async function initAutoCloudSync() {
-      try {
-        if (typeof __firebase_config === 'undefined') {
-          updateSyncBadgeUI('Offline / Local Mode', 'warn');
-          return;
-        }
-        const app = initializeApp(JSON.parse(__firebase_config));
-        cloudDb = getFirestore(app);
-        cloudAuth = getAuth(app);
-        const cred = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
-          ? await signInWithCustomToken(cloudAuth, __initial_auth_token)
-          : await signInAnonymously(cloudAuth);
-        cloudUser = cred.user;
-        if (!cloudUser) return;
-
-        cloudDocRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'import_cost_state', 'master');
-        onSnapshot(cloudDocRef, (snap) => {
-          if (ignoreNextRemoteSnapshot) { ignoreNextRemoteSnapshot = false; return; }
-          if (snap.exists() && snap.data()?.stateJson) {
-            try {
-              window.state = JSON.parse(snap.data().stateJson);
-              if (typeof renderAll === 'function') renderAll();
-              updateSyncBadgeUI('Cloud Synced • Live', 'ok');
-            } catch (e) { console.error(e); }
-          } else {
-            window.pushStateToCloud();
-          }
-        }, (err) => {
-          console.error(err);
-          updateSyncBadgeUI('Sync Error (Local)', 'warn');
-        });
-      } catch (err) {
-        console.error(err);
-        updateSyncBadgeUI('Offline / Local Mode', 'warn');
-      }
+      if (typeof renderKPIs === 'function') renderKPIs();
+      if (typeof renderDashboard === 'function') renderDashboard();
+      if (typeof renderSummary === 'function') renderSummary();
+      if (typeof renderBreakdown === 'function') renderBreakdown();
+      if (typeof renderConsolidatedSummary === 'function') renderConsolidatedSummary();
+      if (typeof renderItemMaster === 'function') renderItemMaster();
+      if (typeof renderUsers === 'function') renderUsers();
+      if (typeof renderAudit === 'function') renderAudit();
     }
 
     window.pushStateToCloud = async function () {
