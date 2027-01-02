@@ -811,6 +811,7 @@
     window.state = JSON.parse(JSON.stringify(defaultState));
     window.currentUser = null;
     const LOCAL_STORAGE_KEY = 'ai_import_cost_state_v1';
+    const SESSION_USER_KEY = 'ai_logged_in_user_v1';
 
     try {
       const savedLocal = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -821,6 +822,23 @@
         }
       }
     } catch (e) { console.error('Local load failed:', e); }
+
+    function restoreSession() {
+      try {
+        const savedUser = localStorage.getItem(SESSION_USER_KEY);
+        if (savedUser) {
+          const u = JSON.parse(savedUser);
+          if (u && u.username) {
+            window.currentUser = u;
+            const lbl = document.getElementById('headerUserLabel');
+            if (lbl) lbl.textContent = `${u.username} (${u.role})`;
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('appShell').classList.remove('hidden');
+            document.getElementById('appShell').classList.add('flex');
+          }
+        }
+      } catch (e) { console.error('Session restore failed:', e); }
+    }
 
     function showToast(msg, type = 'ok') {
       const box = document.getElementById('toastContainer');
@@ -874,6 +892,7 @@
       }
       showToast(`Welcome ${found.username}! Password correct.`);
       window.currentUser = found;
+      try { localStorage.setItem(SESSION_USER_KEY, JSON.stringify({ username: found.username, role: found.role })); } catch (e) {}
       document.getElementById('headerUserLabel').textContent = `${found.username} (${found.role})`;
       setTimeout(() => {
         if (ok) ok.classList.add('hidden');
@@ -888,6 +907,7 @@
     function logout() {
       addAudit('Logged out');
       window.currentUser = null;
+      try { localStorage.removeItem(SESSION_USER_KEY); } catch (e) {}
       document.getElementById('appShell').classList.add('hidden');
       document.getElementById('appShell').classList.remove('flex');
       document.getElementById('loginScreen').classList.remove('hidden');
@@ -1738,16 +1758,20 @@
       try {
         updateSyncBadgeUI('Saving to Cloud...', 'syncing');
         ignoreNextRemoteSnapshot = true;
-        await window.firebaseSetDoc(cloudDocRef, {
+        const savePromise = window.firebaseSetDoc(cloudDocRef, {
           stateJson: JSON.stringify(window.state || {}),
           updatedAt: new Date().toISOString(),
           updatedBy: window.currentUser?.username || 'system'
         });
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Cloud save timed out. Check Firestore Rules / Internet.')), 10000)
+        );
+        await Promise.race([savePromise, timeoutPromise]);
         updateSyncBadgeUI('Cloud Synced • Live', 'ok');
       } catch (err) {
         ignoreNextRemoteSnapshot = false;
-        console.error(err);
-        updateSyncBadgeUI('Save Failed', 'warn');
+        console.warn('Cloud save unavailable, kept locally:', err.message || err);
+        updateSyncBadgeUI('Saved Locally', 'warn');
       }
     };
 
@@ -1756,9 +1780,10 @@
         localStorage.setItem('ai_import_cost_state_v1', JSON.stringify(window.state || {}));
       } catch (e) { console.error(e); }
       await window.pushStateToCloud();
-      if (typeof showToast === 'function') showToast('መረጃው በLocal እና በCloud ላይ በትክክል ተቀምጧል!');
+      if (typeof showToast === 'function') showToast('መረጃው በLocal ላይ ተቀምጧል! Cloud ሁኔታውን ከላይ ይመልከቱ።');
     };
 
+    restoreSession();
     initAutoCloudSync();
   </script>
 
@@ -1791,7 +1816,8 @@
         const app = initializeApp(cfg);
         cloudDb = getFirestore(app);
         const auth = getAuth(app);
-        const cred = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
+        const useCustomToken = !CUSTOM_FIREBASE_CONFIG && typeof __initial_auth_token !== 'undefined' && __initial_auth_token;
+        const cred = useCustomToken
           ? await signInWithCustomToken(auth, __initial_auth_token)
           : await signInAnonymously(auth);
         cloudUser = cred.user;
