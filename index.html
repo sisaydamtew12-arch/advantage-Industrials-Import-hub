@@ -1770,7 +1770,15 @@
 
     window.firebaseSetDoc = setDoc;
 
-    const CUSTOM_FIREBASE_CONFIG = null; // <-- እዚህ ላይ የራስህን firebaseConfig አስገባ (ለDesktop & Mobile Sync)
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDEMVECrxGCuNjZ17fDud8CTVCZyJj4NHM",
+      authDomain: "import-cost-d1972.firebaseapp.com",
+      projectId: "import-cost-d1972",
+      storageBucket: "import-cost-d1972.firebasestorage.app",
+      messagingSenderId: "636482157847",
+      appId: "1:636482157847:web:7ee467def447d3baea0b52",
+      measurementId: "G-8MN7HGY5SP"
+    };
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'advantage-industrials-import';
 
     async function startLiveSync() {
