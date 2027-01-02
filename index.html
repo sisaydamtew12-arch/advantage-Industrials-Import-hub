@@ -1596,6 +1596,45 @@
       `).join('');
     }
 
+    function exportBackupJSON() {
+      try {
+        const blob = new Blob([JSON.stringify(window.state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `Advantage_Industrials_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        addAudit('Exported JSON Backup');
+        showToast('Backup JSON downloaded successfully!');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to export backup.', 'err');
+      }
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && typeof parsed === 'object') {
+            window.state = parsed;
+            addAudit(`Restored backup from ${file.name}`);
+            window.saveState();
+            renderAll();
+            showToast('Backup restored successfully!');
+          } else {
+            showToast('Invalid backup file format.', 'err');
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Failed to parse backup JSON.', 'err');
+        }
+      };
+      reader.readAsText(file);
+    }
+
     function renderConsolidatedSummary() {
       const detailTb = document.getElementById('consolidatedDetailTbody');
       const groupedTb = document.getElementById('consolidatedGroupedTbody');
