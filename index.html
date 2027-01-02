@@ -4,1796 +4,699 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Advantage Import" />
-  <title>Advantage Industrials PLC — Import &amp; Unit Cost (OF/AI/FD/026)</title>
+  <title>ADVANTAGE INDUSTRIALS PLC — Import Costing</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', sans-serif; }
-    .num { font-variant-numeric: tabular-nums; text-align: right; }
-    .tbl-input {
-      width: 100%;
-      min-width: 72px;
-      padding: 4px 6px;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      font-size: 12px;
-    }
-    .tbl-input:focus {
-      outline: none;
-      border-color: #0284c7;
-      box-shadow: 0 0 0 2px rgba(2,132,199,0.2);
-    }
-    .sticky-col {
-      position: sticky;
-      left: 0;
-      z-index: 10;
-      background: inherit;
-    }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; }
+    .tbl-input { width: 100%; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; background: #fff; }
+    .tbl-input:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 2px rgba(2,132,199,.15); }
+    .tab-btn { padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; transition: all .15s; white-space: nowrap; }
+    .tab-btn.active { background: #0284c7; color: #fff; }
+    .tab-btn:not(.active) { background: rgba(255,255,255,.08); color: #cbd5e1; }
+    .tab-btn:not(.active):hover { background: rgba(255,255,255,.16); color: #fff; }
     @media print {
-      @page { size: A4 landscape; margin: 5mm; }
-      html, body {
-        background: #ffffff !important;
-        color: #000000 !important;
-        font-size: 7.5px !important;
-        height: auto !important;
-        min-height: 0 !important;
-        overflow: visible !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
+      @page { size: A4 landscape; margin: 10mm; }
       .no-print { display: none !important; }
-      #appShell, main, section, .print-full, .overflow-x-auto, .overflow-hidden {
-        display: block !important;
-        height: auto !important;
-        max-height: none !important;
-        min-height: 0 !important;
-        overflow: visible !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        margin: 0 0 6px 0 !important;
-        padding: 0 !important;
-        max-width: 100% !important;
-        width: 100% !important;
-      }
-      header {
-        background: #ffffff !important;
-        color: #0f172a !important;
-        border-bottom: 2px solid #0f172a !important;
-        box-shadow: none !important;
-        margin-bottom: 6px !important;
-      }
-      header p, header span, header h1 { color: #0f172a !important; }
-      .sticky-col { position: static !important; left: auto !important; }
-      table {
-        font-size: 6.8px !important;
-        width: 100% !important;
-        border-collapse: collapse !important;
-        table-layout: auto !important;
-        page-break-inside: auto !important;
-      }
-      tr { page-break-inside: avoid !important; page-break-after: auto !important; }
-      thead { display: table-header-group !important; }
-      tfoot { display: table-footer-group !important; }
-      th, td {
-        padding: 2px 3px !important;
-        border: 1px solid #334155 !important;
-        word-wrap: break-word !important;
-      }
-      .tbl-input {
-        border: none !important;
-        background: transparent !important;
-        padding: 0 !important;
-        min-width: 0 !important;
-        width: auto !important;
-        font-size: 6.8px !important;
-        color: #000000 !important;
-      }
+      body { background: #fff !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen">
+<body class="min-h-screen">
 
-  <!-- Toast Container -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 no-print"></div>
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-lg text-xs font-semibold text-white shadow-lg"></div>
 
-  <!-- Custom Modal (No alert/confirm/prompt) -->
-  <div id="appModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 no-print">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
-      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
-        <h3 id="modalTitle" class="font-bold text-sm">Modal</h3>
-        <button onclick="closeModal()" class="text-slate-300 hover:text-white text-xl leading-none">&times;</button>
+  <!-- Login Overlay -->
+  <div id="loginOverlay" class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="inline-flex w-12 h-12 rounded-xl bg-sky-600 text-white font-bold items-center justify-center text-lg">AI</div>
+        <h1 class="text-lg font-extrabold text-slate-900">ADVANTAGE INDUSTRIALS PLC</h1>
+        <p class="text-xs text-slate-500">Import Costing & Bank Dashboard • OF/AI/FD/026</p>
       </div>
-      <div id="modalBody" class="p-5 text-sm space-y-3"></div>
-      <div id="modalFooter" class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2"></div>
+      <div id="loginMsg" class="hidden text-xs font-semibold p-2.5 rounded-lg text-center"></div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Username</label>
+          <input id="loginUser" type="text" value="admin" class="tbl-input py-2" placeholder="admin" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input id="loginPass" type="password" value="admin123" class="tbl-input py-2" placeholder="••••••••" />
+        </div>
+        <button onclick="handleLogin()" class="w-full rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm py-2.5 transition">Sign In</button>
+      </div>
+      <p class="text-[11px] text-center text-slate-400">Default: <code>admin</code> / <code>admin123</code></p>
     </div>
   </div>
 
-  <!-- Login Screen -->
-  <div id="loginScreen" class="fixed inset-0 z-40 flex items-center justify-center bg-gradient-to-br from-slate-900 via-sky-950 to-slate-900 p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
-      <div class="bg-slate-900 p-6 text-center text-white">
-        <div class="mx-auto bg-white rounded-2xl px-4 py-2.5 inline-flex items-center gap-2.5 shadow-lg mb-3">
-          <svg viewBox="0 0 80 70" class="w-11 h-10 shrink-0" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="aiLoginGrad" x1="0" y1="1" x2="1" y2="0">
-                <stop offset="0%" stop-color="#0d9488"/>
-                <stop offset="45%" stop-color="#0ea5e9"/>
-                <stop offset="100%" stop-color="#0284c7"/>
-              </linearGradient>
-              <linearGradient id="aiLoginBlue" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#0ea5e9"/>
-                <stop offset="100%" stop-color="#0369a1"/>
-              </linearGradient>
-            </defs>
-            <path d="M8 62 L24 10 C25 6, 30 6, 32 10 L42 36 C45 34, 52 34, 56 36 L68 62 L52 62 L46 47 C43 45, 36 45, 33 47 L24 62 Z" fill="url(#aiLoginGrad)"/>
-            <ellipse cx="48" cy="20" rx="8" ry="12" fill="url(#aiLoginBlue)"/>
-          </svg>
-          <div class="text-left leading-none">
-            <div class="font-extrabold text-[17px] tracking-tight text-slate-900">Advantage</div>
-            <div class="font-extrabold text-[16px] tracking-tight text-slate-900 mt-0.5">Industrials</div>
-          </div>
-        </div>
-        <h1 class="text-lg font-extrabold tracking-tight">ADVANTAGE INDUSTRIALS PLC</h1>
-        <p class="text-xs text-sky-200 mt-1">አድቫንቴጅ ኢንዱስትሪያል ኃ/የተ/የግ/ማህበር</p>
-        <p class="text-[11px] text-slate-400 mt-1">Import Cost &amp; Unit Cost System • OF/AI/FD/026</p>
-      </div>
-      <form onsubmit="handleLogin(event)" class="p-6 space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
-          <input id="loginUsername" type="text" required value="admin" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-600 focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-          <input id="loginPassword" type="password" required value="admin123" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-600 focus:outline-none" />
-        </div>
-        <p id="loginError" class="text-xs text-rose-600 font-semibold hidden"></p>
-        <p id="loginSuccess" class="text-xs text-emerald-600 font-semibold hidden"></p>
-        <button type="submit" class="w-full rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold py-2.5 text-sm shadow transition">
-          Sign In
-        </button>
-        <p class="text-[11px] text-slate-500 text-center">Default Admin: <code class="bg-slate-100 px-1.5 py-0.5 rounded">admin</code> / <code class="bg-slate-100 px-1.5 py-0.5 rounded">admin123</code></p>
-      </form>
-    </div>
-  </div>
-
-  <!-- Main Application Shell -->
-  <div id="appShell" class="hidden flex-col min-h-screen">
-
-    <!-- Corporate Header -->
-    <header class="bg-slate-900 text-white shadow-lg border-b border-slate-800">
-      <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+  <!-- Main App -->
+  <div id="appRoot" class="hidden min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="bg-slate-900 text-white px-4 py-3 no-print shadow">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="bg-white rounded-xl px-2.5 py-1.5 flex items-center gap-2 shadow">
-            <svg viewBox="0 0 80 70" class="w-8 h-7 shrink-0" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="aiHdrGrad" x1="0" y1="1" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#0d9488"/>
-                  <stop offset="45%" stop-color="#0ea5e9"/>
-                  <stop offset="100%" stop-color="#0284c7"/>
-                </linearGradient>
-                <linearGradient id="aiHdrBlue" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#0ea5e9"/>
-                  <stop offset="100%" stop-color="#0369a1"/>
-                </linearGradient>
-              </defs>
-              <path d="M8 62 L24 10 C25 6, 30 6, 32 10 L42 36 C45 34, 52 34, 56 36 L68 62 L52 62 L46 47 C43 45, 36 45, 33 47 L24 62 Z" fill="url(#aiHdrGrad)"/>
-              <ellipse cx="48" cy="20" rx="8" ry="12" fill="url(#aiHdrBlue)"/>
-            </svg>
-            <div class="text-left leading-none hidden sm:block">
-              <div class="font-extrabold text-[11px] tracking-tight text-slate-900">Advantage</div>
-              <div class="font-extrabold text-[10px] tracking-tight text-slate-900">Industrials</div>
-            </div>
-          </div>
+          <div class="w-9 h-9 rounded-lg bg-sky-600 flex items-center justify-center font-black text-sm">AI</div>
           <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h1 class="font-extrabold text-sm sm:text-base tracking-tight">ADVANTAGE INDUSTRIALS PLC</h1>
-              <span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30 text-[10px] font-bold">OF/AI/FD/026</span>
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-base font-extrabold tracking-tight">ADVANTAGE INDUSTRIALS PLC</h1>
+              <span class="text-[10px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded-full font-semibold">OF/AI/FD/026</span>
             </div>
-            <p class="text-[11px] text-slate-300">አድቫንቴጅ ኢንዱስትሪያል ኃ/የተ/የግ/ማህበር • Addis Ababa, Ethiopia</p>
+            <p class="text-[11px] text-slate-400">Addis Ababa, Ethiopia • Import Costing System</p>
           </div>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2 no-print">
-          <div id="syncStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-100 border border-amber-400/30">
-            Connecting Cloud...
-          </div>
-          <button id="manualSaveBtn" onclick="manualSaveNow()" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 shadow">
-            Save Now
-          </button>
-          <button onclick="exportExcelWithFormulas()" class="rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3 py-1.5 shadow">
-            Excel (.xml No Warning)
-          </button>
-          <button onclick="exportWordDoc()" class="rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-1.5 shadow">
-            Word (.doc)
-          </button>
-          <button onclick="window.print()" class="rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-1.5 shadow">
-            Print / PDF
-          </button>
-          <button onclick="exportBackupJSON()" class="rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-1.5 shadow">
-            Backup JSON
-          </button>
-          <button onclick="logout()" class="rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-3 py-1.5 shadow">
-            Logout (<span id="headerUserLabel">admin</span>)
-          </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="syncBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300">Connecting...</span>
+          <button onclick="manualSaveNow()" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5">Save Now</button>
+          <button onclick="exportExcelXML()" class="rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3 py-1.5">Excel (.xml)</button>
+          <button onclick="window.print()" class="rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-1.5">Print / PDF</button>
+          <button onclick="exportBackupJSON()" class="rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-1.5">Backup JSON</button>
+          <label class="rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold px-3 py-1.5 cursor-pointer">
+            Restore JSON
+            <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+          </label>
+          <button onclick="handleLogout()" class="rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-3 py-1.5">Logout</button>
         </div>
       </div>
 
-      <!-- Navigation Tabs -->
-      <nav class="bg-slate-950/60 border-t border-slate-800 no-print">
-        <div class="max-w-[1600px] mx-auto px-4 flex overflow-x-auto gap-1 py-1.5">
-          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-sky-600 text-white">
-            0. Bank Dashboard
-          </button>
-          <button onclick="switchTab('summary')" data-tab="summary" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
-            1. Import 2027 Summary
-          </button>
-          <button onclick="switchTab('breakdown')" data-tab="breakdown" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
-            2. Unit Cost Breakdown (OF/AI/FD/026)
-          </button>
-          <button onclick="switchTab('consolidated')" data-tab="consolidated" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
-            2b. Consolidated Summary (Item / GRV / Dec)
-          </button>
-          <button onclick="switchTab('items')" data-tab="items" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
-            3. Item Master &amp; HS Codes
-          </button>
-          <button onclick="switchTab('users')" data-tab="users" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
-            4. Users &amp; RBAC
-          </button>
-          <button onclick="switchTab('audit')" data-tab="audit" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
-            5. Audit Log &amp; Backup
-          </button>
-        </div>
-      </nav>
+      <!-- Tabs -->
+      <div class="max-w-7xl mx-auto flex gap-2 overflow-x-auto pt-3 pb-1">
+        <button id="btn-tab-dashboard" class="tab-btn active" onclick="switchTab('dashboard')">0. Bank Dashboard</button>
+        <button id="btn-tab-summary" class="tab-btn" onclick="switchTab('summary')">1. Import Summary</button>
+        <button id="btn-tab-breakdown" class="tab-btn" onclick="switchTab('breakdown')">2. Unit Cost Breakdown</button>
+        <button id="btn-tab-audit" class="tab-btn" onclick="switchTab('audit')">3. Audit Log</button>
+      </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="max-w-[1600px] w-full mx-auto px-4 py-5 flex-1 space-y-5">
+    <!-- Content -->
+    <main class="max-w-7xl w-full mx-auto p-4 space-y-4 flex-1">
 
-      <!-- TAB 0: BANK & COST DASHBOARD -->
+      <!-- TAB 0: DASHBOARD -->
       <section id="tab-dashboard" class="space-y-4">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3 print-card">
           <div>
-            <h2 class="font-bold text-slate-900">Executive Bank &amp; Import Cost Dashboard</h2>
-            <p class="text-xs text-slate-500">Auto-allocated by Bank Permit prefix: <b>AB</b> (Awash Bank), <b>ZE</b> (Zemen Bank), <b>SIB</b> (Siinqee Bank), <b>GD</b> (Gadaa Bank). Updates automatically as you add declarations.</p>
+            <h2 class="text-base font-extrabold text-slate-900">Executive Bank & Import Cost Dashboard</h2>
+            <p class="text-xs text-slate-500">Auto-allocated by Bank Permit prefix. Click any bank to view its declarations.</p>
           </div>
           <div class="flex flex-wrap gap-2 no-print">
+            <button onclick="openBankManagerModal()" class="rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-xs font-semibold px-3 py-2">⚙ Manage Banks</button>
             <button onclick="addSummaryRow(); switchTab('summary');" class="rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2">+ Add Declaration</button>
             <button onclick="manualSaveNow()" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2">Save Now (Cloud + Local)</button>
           </div>
         </div>
 
-        <!-- Grand Total Cost Breakdown Cards -->
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-teal-500 hover:shadow-md transition">
-            <p class="text-[10px] font-bold text-slate-500 uppercase">Total LC USD ($)</p>
-            <p id="dashTotLcUsd" class="text-base font-extrabold text-teal-700 mt-1 num">0.00</p>
-          </div>
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-emerald-500 hover:shadow-md transition">
-            <p class="text-[10px] font-bold text-slate-500 uppercase">Total CIF (L/C)</p>
-            <p id="dashTotCif" class="text-base font-extrabold text-emerald-700 mt-1 num">0.00</p>
-          </div>
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
-            <p class="text-[10px] font-bold text-slate-500 uppercase">Total DPV (Customs)</p>
-            <p id="dashTotDpv" class="text-base font-extrabold text-sky-700 mt-1 num">0.00</p>
-          </div>
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-amber-500 hover:shadow-md transition">
-            <p class="text-[10px] font-bold text-slate-500 uppercase">Total Diff (DPV − CIF)</p>
-            <p id="dashTotDiff" class="text-base font-extrabold text-amber-700 mt-1 num">0.00</p>
-          </div>
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-slate-500 hover:shadow-md transition">
-            <p class="text-[10px] font-bold text-slate-500 uppercase">Total Import Cost (DPV)</p>
-            <p id="dashTotCostDpv" class="text-base font-extrabold text-slate-900 mt-1 num">0.00</p>
-          </div>
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 cursor-pointer hover:border-indigo-500 hover:shadow-md transition">
-            <p class="text-[10px] font-bold text-slate-500 uppercase">Total Import Cost (L/C)</p>
-            <p id="dashTotCostLc" class="text-base font-extrabold text-indigo-700 mt-1 num">0.00</p>
-          </div>
-        </div>
-
-        <!-- Duty, Tax, Bank & Inland Totals -->
-        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
-            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Duty</p>
-            <p id="dashDuty" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
-          </div>
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
-            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Excise</p>
-            <p id="dashExcise" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
-          </div>
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
-            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Sur-Tax</p>
-            <p id="dashSurTax" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
-          </div>
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
-            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Social Fee</p>
-            <p id="dashSocial" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
-          </div>
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
-            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Bank Charges</p>
-            <p id="dashBanks" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
-          </div>
-          <div onclick="switchTab('summary')" title="Click to view details" class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 cursor-pointer hover:border-sky-500 hover:shadow-md transition">
-            <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Inland Freight</p>
-            <p id="dashInland" class="text-sm font-bold text-slate-900 mt-1 num">0.00</p>
-          </div>
-        </div>
+        <!-- KPI Cards -->
+        <div id="kpiGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"></div>
 
         <!-- Bank Summary Table -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
-          <div class="px-4 py-2.5 bg-slate-900 text-white text-xs font-bold flex justify-between items-center">
-            <span>Total Import Amount &amp; Variance Summary by Bank (Click any bank to see its declarations)</span>
-            <span id="dashDecCount" class="text-[11px] text-sky-200 font-semibold">0 Declarations</span>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden print-card">
+          <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between">
+            <h3 class="text-xs font-bold">Total Import Amount & Variance Summary by Bank</h3>
+            <span id="dashDeclCount" class="text-[11px] text-sky-300 font-semibold">0 Declarations</span>
           </div>
-          <table class="w-full text-xs border-collapse">
-            <thead class="bg-slate-100 text-slate-800">
-              <tr>
-                <th class="p-2.5 border text-left">Bank Name (Permit Prefix)</th>
-                <th class="p-2.5 border text-center">Decls</th>
-                <th class="p-2.5 border text-right bg-teal-50">Total LC USD ($)</th>
-                <th class="p-2.5 border text-right bg-cyan-50">Total Cust. USD ($)</th>
-                <th class="p-2.5 border text-right bg-emerald-50">Total CIF (L/C)</th>
-                <th class="p-2.5 border text-right bg-sky-50">Total DPV (Customs)</th>
-                <th class="p-2.5 border text-right bg-amber-50">Diff (DPV − CIF)</th>
-                <th class="p-2.5 border text-right">Duty</th>
-                <th class="p-2.5 border text-right">Excise</th>
-                <th class="p-2.5 border text-right">Sur-Tax</th>
-                <th class="p-2.5 border text-right">Banks</th>
-                <th class="p-2.5 border text-right">Inland Frt</th>
-                <th class="p-2.5 border text-right bg-slate-100 font-bold">Total Import Cost (DPV)</th>
-                <th class="p-2.5 border text-right bg-indigo-50 font-bold">Total Import Cost (L/C)</th>
-              </tr>
-            </thead>
-            <tbody id="dashBankTbody"></tbody>
-            <tfoot id="dashBankTfoot" class="bg-slate-200 font-extrabold text-slate-900"></tfoot>
-          </table>
-        </div>
-      </section>
-
-      <!-- TAB 1: IMPORT 2027 SUMMARY -->
-      <section id="tab-summary" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="font-bold text-slate-900">Import 2027 Summary • የገቡ እቃዎች ማጠቃለያ</h2>
-            <p class="text-xs text-slate-500">DPV = (Cust USD × Rate) + Cust. Freight + Cust. Ins. • CIF = (LC USD × Rate) + LC Freight + LC Ins.</p>
-          </div>
-          <div class="flex flex-wrap gap-2 no-print">
-            <button onclick="addSummaryRow()" class="rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2">+ Add Declaration Row</button>
-            <button onclick="switchTab('breakdown')" class="rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-xs font-semibold px-3 py-2">Open Unit Cost Breakdown &rarr;</button>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto print-full">
-          <table class="w-full text-xs border-collapse">
-            <thead class="bg-slate-900 text-white">
-              <tr>
-                <th class="p-2 border border-slate-700 sticky-col bg-slate-900">Sel</th>
-                <th class="p-2 border border-slate-700">DATE</th>
-                <th class="p-2 border border-slate-700">DEC-NO</th>
-                <th class="p-2 border border-slate-700">BANK PERMIT</th>
-                <th class="p-2 border border-slate-700">BOL NO</th>
-                <th class="p-2 border border-slate-700 bg-sky-900">Cust. USD</th>
-                <th class="p-2 border border-slate-700 bg-sky-900">Cust. Rate</th>
-                <th class="p-2 border border-slate-700 bg-sky-900">Cust. Freight</th>
-                <th class="p-2 border border-slate-700 bg-sky-900">Cust. Ins.</th>
-                <th class="p-2 border border-slate-700 bg-sky-800">DPV (Birr)</th>
-                <th class="p-2 border border-slate-700 bg-emerald-900">LC USD</th>
-                <th class="p-2 border border-slate-700 bg-emerald-900">LC Rate</th>
-                <th class="p-2 border border-slate-700 bg-emerald-900">LC Freight</th>
-                <th class="p-2 border border-slate-700 bg-emerald-900">LC Ins.</th>
-                <th class="p-2 border border-slate-700 bg-emerald-800">CIF (Birr)</th>
-                <th class="p-2 border border-slate-700 bg-amber-900">DIFF (DPV−CIF)</th>
-                <th class="p-2 border border-slate-700">Duty</th>
-                <th class="p-2 border border-slate-700">Excise</th>
-                <th class="p-2 border border-slate-700">Sur-Tax</th>
-                <th class="p-2 border border-slate-700">Social</th>
-                <th class="p-2 border border-slate-700">Cust. Others</th>
-                <th class="p-2 border border-slate-700">Inland Frt</th>
-                <th class="p-2 border border-slate-700">Banks</th>
-                <th class="p-2 border border-slate-700">Warehouse</th>
-                <th class="p-2 border border-slate-700">Transit</th>
-                <th class="p-2 border border-slate-700">Cont. Meas.</th>
-                <th class="p-2 border border-slate-700">Ins. Modjo</th>
-                <th class="p-2 border border-slate-700">Load/Unload</th>
-                <th class="p-2 border border-slate-700 bg-sky-950">COST CUSTOM (DPV)</th>
-                <th class="p-2 border border-slate-700 bg-emerald-950">COST L/C (CIF)</th>
-                <th class="p-2 border border-slate-700">VAT</th>
-                <th class="p-2 border border-slate-700">WITH</th>
-                <th class="p-2 border border-slate-700 no-print">Del</th>
-              </tr>
-            </thead>
-            <tbody id="summaryTbody"></tbody>
-            <tfoot id="summaryTfoot" class="bg-slate-100 font-bold text-slate-900"></tfoot>
-          </table>
-        </div>
-      </section>
-
-      <!-- TAB 2: UNIT COST BREAKDOWN (OF/AI/FD/026) -->
-      <section id="tab-breakdown" class="hidden space-y-4">
-        <!-- Official Document Header -->
-        <div class="bg-white rounded-xl shadow-sm border-2 border-slate-900 overflow-hidden">
-          <table class="w-full border-collapse text-xs">
-            <tbody>
-              <tr>
-                <td class="border border-slate-900 px-3 py-2 w-56 align-middle bg-white">
-                  <div class="flex items-center gap-2.5">
-                    <svg viewBox="0 0 80 70" class="w-12 h-10 shrink-0" xmlns="http://www.w3.org/2000/svg">
-                      <defs>
-                        <linearGradient id="aiDocGrad" x1="0" y1="1" x2="1" y2="0">
-                          <stop offset="0%" stop-color="#0d9488"/>
-                          <stop offset="45%" stop-color="#0ea5e9"/>
-                          <stop offset="100%" stop-color="#0284c7"/>
-                        </linearGradient>
-                        <linearGradient id="aiDocBlue" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stop-color="#0ea5e9"/>
-                          <stop offset="100%" stop-color="#0369a1"/>
-                        </linearGradient>
-                      </defs>
-                      <path d="M8 62 L24 10 C25 6, 30 6, 32 10 L42 36 C45 34, 52 34, 56 36 L68 62 L52 62 L46 47 C43 45, 36 45, 33 47 L24 62 Z" fill="url(#aiDocGrad)"/>
-                      <ellipse cx="48" cy="20" rx="8" ry="12" fill="url(#aiDocBlue)"/>
-                    </svg>
-                    <div class="leading-tight">
-                      <div class="font-extrabold text-[15px] tracking-tight text-slate-900">Advantage</div>
-                      <div class="font-extrabold text-[14px] tracking-tight text-slate-900">Industrials</div>
-                    </div>
-                  </div>
-                </td>
-                <td colspan="2" class="border border-slate-900 px-3 py-1.5 text-center align-middle">
-                  <div class="text-[10px] font-bold text-left text-slate-700">Company Name:</div>
-                  <div class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">አድቫንቴጅ ኢንዱስትሪያል ኃ/የተ/የግ/ማህበር</div>
-                  <div class="text-sm sm:text-base font-extrabold tracking-wide text-slate-900">ADVANTAGE INDUSTRIALS</div>
-                </td>
-                <td colspan="2" class="border border-slate-900 px-3 py-1.5 w-36 align-top">
-                  <div class="text-[10px] font-bold text-slate-700">Document No.:</div>
-                  <div class="font-bold text-xs mt-1 text-slate-900">OF/AI/FD/026</div>
-                </td>
-              </tr>
-              <tr>
-                <td class="border border-slate-900 px-3 py-1.5 font-bold text-xs text-slate-900 align-middle bg-white">
-                  Title:
-                </td>
-                <td colspan="2" class="border border-slate-900 px-3 py-1.5 text-center align-middle">
-                  <div class="text-sm sm:text-base font-extrabold tracking-wide text-slate-900 py-0.5">IMPORT COST BREAKDOWN FORMAT</div>
-                </td>
-                <td class="border border-slate-900 px-2 py-1 w-16 text-center align-top">
-                  <div class="text-[10px] font-bold text-slate-700">Issue No.:</div>
-                  <div class="font-bold text-xs mt-1">1</div>
-                </td>
-                <td class="border border-slate-900 px-2 py-1 w-20 text-center align-top">
-                  <div class="text-[10px] font-bold text-slate-700">Page No.:</div>
-                  <div class="font-bold text-[11px] mt-1 leading-tight">Page 01 of 01</div>
-                </td>
-              </tr>
-              <tr class="bg-slate-50">
-                <td class="border border-slate-900 px-3 py-1 font-bold italic text-[11px]">LC NO</td>
-                <td id="docHeaderLcNo" colspan="4" class="border border-slate-900 px-3 py-1 font-bold italic text-[11px] text-slate-900">
-                  <input id="docHeaderLcInput" type="text" placeholder="Enter LC NO (e.g. 102ILSL251140001)" class="w-full bg-transparent font-bold italic text-[11px] text-slate-900 focus:outline-none" onchange="updateActiveLcNo(this.value)" />
-                </td>
-              </tr>
-              <tr class="bg-slate-50">
-                <td class="border border-slate-900 px-3 py-1 font-bold italic text-[11px]">Bank Permit No</td>
-                <td id="docHeaderPermitNo" colspan="4" class="border border-slate-900 px-3 py-1 font-bold italic text-[11px] text-slate-900">-</td>
-              </tr>
-              <tr class="bg-slate-50">
-                <td class="border border-slate-900 px-3 py-1 font-bold italic text-[11px]">Container No / Bill of Lading</td>
-                <td colspan="4" class="border border-slate-900 px-3 py-1 font-bold italic text-[11px] text-slate-900">
-                  <input id="docHeaderContainerInput" type="text" placeholder="Enter Container No / Bill of Lading (e.g. MSCU1234567 / PENCB26006633)" class="w-full bg-transparent font-bold italic text-[11px] text-slate-900 focus:outline-none" onchange="updateActiveContainerNo(this.value)" />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 no-print">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="font-bold text-slate-900">Import Cost Breakdown Format (OF/AI/FD/026) • የነጠላ ዋጋ ስሌት</h2>
-              <p id="breakdownSubtitle" class="text-xs text-slate-500">Linked Folder / Dec: -</p>
-            </div>
-            <div class="flex flex-wrap gap-2 no-print">
-              <select id="folderSelector" onchange="switchDeclarationFolder(this.value)" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white"></select>
-              <button onclick="openFolderModal('new')" class="rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-1.5">+ New Dec Folder</button>
-              <button onclick="openFolderModal('edit')" class="rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold px-3 py-1.5">Edit Folder</button>
-              <button onclick="deleteActiveFolder()" class="rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-3 py-1.5">Delete Folder</button>
-              <button onclick="addBreakdownRow()" class="rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5">+ Add Item Row</button>
-              <button onclick="openBulkPasteModal()" class="rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5">Bulk Paste (Excel/CSV)</button>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 no-print">
-            <span class="text-xs font-semibold text-slate-600">Bulk GRV Assign:</span>
-            <input id="bulkGrvInput" type="text" placeholder="e.g. GRV 7383" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-40" />
-            <button onclick="applyBulkGRV()" class="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1.5">Apply GRV to Checked</button>
-            <button onclick="toggleSelectAllBreakdown(true)" class="rounded-lg bg-slate-100 hover:bg-slate-200 text-xs px-2.5 py-1.5">Select All</button>
-            <button onclick="toggleSelectAllBreakdown(false)" class="rounded-lg bg-slate-100 hover:bg-slate-200 text-xs px-2.5 py-1.5">Clear</button>
-          </div>
-        </div>
-
-        <datalist id="itemMasterDatalist"></datalist>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto print-full">
-          <table class="w-full text-xs border-collapse">
-            <thead class="bg-slate-900 text-white">
-              <tr>
-                <th class="p-2 border border-slate-700 no-print">Sel</th>
-                <th class="p-2 border border-slate-700 sticky-col bg-slate-900 min-w-[180px]">PART NAME</th>
-                <th class="p-2 border border-slate-700">PART NO / HS CODE</th>
-                <th class="p-2 border border-slate-700">Unit</th>
-                <th class="p-2 border border-slate-700">Qty</th>
-                <th class="p-2 border border-slate-700 bg-emerald-900">Unit USD</th>
-                <th class="p-2 border border-slate-700 bg-emerald-900">Total USD</th>
-                <th class="p-2 border border-slate-700 bg-emerald-900">LC Birr</th>
-                <th class="p-2 border border-slate-700 bg-emerald-900">Sea Freight</th>
-                <th class="p-2 border border-slate-700 bg-emerald-900">Insurance</th>
-                <th class="p-2 border border-slate-700 bg-emerald-800">Total LC Birr</th>
-                <th class="p-2 border border-slate-700 bg-sky-950" title="Cust. USD / Total Cust. USD (=N11/$N$13)">Portfolio (Cust.)</th>
-                <th class="p-2 border border-slate-700 bg-sky-900">Cust. Unit USD</th>
-                <th class="p-2 border border-slate-700 bg-sky-900">Cust. USD</th>
-                <th class="p-2 border border-slate-700 bg-sky-900">Cust. Freight</th>
-                <th class="p-2 border border-slate-700 bg-sky-900">Cust. Ins.</th>
-                <th class="p-2 border border-slate-700 bg-sky-800">Customs Birr (DPV)</th>
-                <th class="p-2 border border-slate-700 bg-amber-900">Diff (Cust. − LC)</th>
-                <th class="p-2 border border-slate-700">Duty</th>
-                <th class="p-2 border border-slate-700">Excise</th>
-                <th class="p-2 border border-slate-700">Sur-Tax</th>
-                <th class="p-2 border border-slate-700">Social</th>
-                <th class="p-2 border border-slate-700">Cust. Others</th>
-                <th class="p-2 border border-slate-700 bg-emerald-950" title="Total USD / Total LC USD (=F11/$F$13)">Portfolio (L/C)</th>
-                <th class="p-2 border border-slate-700">Inland</th>
-                <th class="p-2 border border-slate-700">Banks</th>
-                <th class="p-2 border border-slate-700">Warehouse</th>
-                <th class="p-2 border border-slate-700">Transit</th>
-                <th class="p-2 border border-slate-700">Cont. Meas.</th>
-                <th class="p-2 border border-slate-700">Ins. Modjo</th>
-                <th class="p-2 border border-slate-700">Load/Unload</th>
-                <th class="p-2 border border-slate-700 bg-sky-950">Total Costs (DPV)</th>
-                <th class="p-2 border border-slate-700 bg-emerald-950">Total L/C Cost (CIF)</th>
-                <th class="p-2 border border-slate-700 bg-teal-900">Unit Price</th>
-                <th class="p-2 border border-slate-700">Item Code</th>
-                <th class="p-2 border border-slate-700">GRV No</th>
-                <th class="p-2 border border-slate-700 no-print">Del</th>
-              </tr>
-            </thead>
-            <tbody id="breakdownTbody"></tbody>
-            <tfoot id="breakdownTfoot" class="bg-slate-100 font-bold text-slate-900"></tfoot>
-          </table>
-        </div>
-      </section>
-
-      <!-- TAB 2B: CONSOLIDATED SUMMARY (BY ITEM, GRV & DECLARATION) -->
-      <section id="tab-consolidated" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="font-bold text-slate-900">Consolidated Import Summary (By Item, GRV &amp; Declaration)</h2>
-            <p class="text-xs text-slate-500">Aggregates the same item across all Declaration Folders &amp; GRVs (e.g. total CRGO imported, total cost &amp; weighted average unit price).</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 no-print">
-            <input id="consolidatedSearch" type="text" oninput="renderConsolidatedSummary()" placeholder="Search Item, HS, Dec, GRV..." class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-56" />
-            <button onclick="exportConsolidatedExcel()" class="rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3 py-1.5 shadow">
-              Export Summary (.xls)
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-            <p class="text-[11px] font-semibold text-slate-500 uppercase">Unique Items</p>
-            <p id="consKpiItems" class="text-lg font-extrabold text-slate-900 mt-1">0</p>
-          </div>
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-            <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Entries (Dec/GRV)</p>
-            <p id="consKpiEntries" class="text-lg font-extrabold text-sky-700 mt-1">0</p>
-          </div>
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-            <p class="text-[11px] font-semibold text-slate-500 uppercase">Grand Total DPV Cost</p>
-            <p id="consKpiDpv" class="text-lg font-extrabold text-emerald-700 mt-1 num">0.00</p>
-          </div>
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-            <p class="text-[11px] font-semibold text-slate-500 uppercase">Grand Total CIF Cost</p>
-            <p id="consKpiCif" class="text-lg font-extrabold text-indigo-700 mt-1 num">0.00</p>
-          </div>
-        </div>
-
-        <!-- Grouped by Item Summary Table -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
-          <div class="px-4 py-2.5 bg-slate-900 text-white text-xs font-bold">
-            1. Summary by Item (All Declarations &amp; GRVs Combined)
-          </div>
-          <table class="w-full text-xs border-collapse">
-            <thead class="bg-slate-100 text-slate-800">
-              <tr>
-                <th class="p-2 border text-left">Item / Part Name</th>
-                <th class="p-2 border text-left">HS Code</th>
-                <th class="p-2 border text-center">Unit</th>
-                <th class="p-2 border text-right">Total Qty</th>
-                <th class="p-2 border text-right bg-sky-50">Total DPV Cost (ETB)</th>
-                <th class="p-2 border text-right bg-emerald-50">Total CIF Cost (ETB)</th>
-                <th class="p-2 border text-right bg-teal-50">Weighted Avg Unit Price</th>
-                <th class="p-2 border text-left">Declarations &amp; GRVs Included</th>
-              </tr>
-            </thead>
-            <tbody id="consolidatedGroupedTbody"></tbody>
-          </table>
-        </div>
-
-        <!-- Detailed by Declaration & GRV Table -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
-          <div class="px-4 py-2.5 bg-slate-800 text-white text-xs font-bold">
-            2. Detailed Breakdown (By Declaration &amp; GRV)
-          </div>
-          <table class="w-full text-xs border-collapse">
-            <thead class="bg-slate-100 text-slate-800">
-              <tr>
-                <th class="p-2 border text-left">Decl. No</th>
-                <th class="p-2 border text-left">GRV No</th>
-                <th class="p-2 border text-left">Item / Part Name</th>
-                <th class="p-2 border text-left">HS Code</th>
-                <th class="p-2 border text-center">Unit</th>
-                <th class="p-2 border text-right">Qty</th>
-                <th class="p-2 border text-right">DPV Cost (ETB)</th>
-                <th class="p-2 border text-right">CIF Cost (ETB)</th>
-                <th class="p-2 border text-right">Unit Price</th>
-              </tr>
-            </thead>
-            <tbody id="consolidatedDetailTbody"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- TAB 3: ITEM MASTER -->
-      <section id="tab-items" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="font-bold text-slate-900">Item Master &amp; HS Codes</h2>
-            <p class="text-xs text-slate-500">Add or edit raw materials here. Selecting a Part Name in Unit Cost Breakdown auto-fills HS Code and Unit.</p>
-          </div>
-          <button onclick="addItemMasterRow()" class="rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2">+ Add Item</button>
-        </div>
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
-          <table class="w-full text-xs border-collapse">
-            <thead class="bg-slate-900 text-white">
-              <tr>
-                <th class="p-2.5 border border-slate-700 text-left">Item Description / Part Name</th>
-                <th class="p-2.5 border border-slate-700 text-left">PART NO / HS CODE</th>
-                <th class="p-2.5 border border-slate-700 text-left">Unit</th>
-                <th class="p-2.5 border border-slate-700 text-left">Item Code</th>
-                <th class="p-2.5 border border-slate-700">Del</th>
-              </tr>
-            </thead>
-            <tbody id="itemMasterTbody"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- TAB 4: USERS & RBAC -->
-      <section id="tab-users" class="hidden space-y-4">
-        <div class="grid md:grid-cols-2 gap-4">
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
-            <h2 class="font-bold text-slate-900">Create / Update User &amp; Password</h2>
-            <div class="space-y-2">
-              <input id="newUserName" type="text" placeholder="Username" class="tbl-input py-2" />
-              <input id="newUserPass" type="password" placeholder="Password" class="tbl-input py-2" />
-              <select id="newUserRole" class="tbl-input py-2">
-                <option value="Admin">Admin (Full Access)</option>
-                <option value="Finance Head">Finance Head (Edit &amp; Approve, No User Mgmt)</option>
-                <option value="Junior Accountant">Junior Accountant (Entry Only, No Delete/Users)</option>
-              </select>
-              <button onclick="createOrUpdateUser()" class="rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold px-4 py-2">Save User</button>
-            </div>
-          </div>
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-            <h2 class="font-bold text-slate-900 mb-3">Role Permissions Matrix</h2>
+          <div class="overflow-x-auto">
             <table class="w-full text-xs border-collapse">
-              <thead class="bg-slate-100">
-                <tr><th class="p-2 border text-left">Permission</th><th class="p-2 border">Admin</th><th class="p-2 border">Finance</th><th class="p-2 border">Junior</th></tr>
+              <thead class="bg-slate-100 text-slate-700">
+                <tr>
+                  <th class="p-2 border text-left">Bank Name</th>
+                  <th class="p-2 border text-center">Decls</th>
+                  <th class="p-2 border text-right">LC USD ($)</th>
+                  <th class="p-2 border text-right">Cust. USD ($)</th>
+                  <th class="p-2 border text-right">CIF (L/C)</th>
+                  <th class="p-2 border text-right">DPV (Customs)</th>
+                  <th class="p-2 border text-right">Diff (DPV-CIF)</th>
+                  <th class="p-2 border text-right">Duty</th>
+                  <th class="p-2 border text-right">Banks</th>
+                  <th class="p-2 border text-right">Inland Frt</th>
+                  <th class="p-2 border text-right">Total Cost (L/C)</th>
+                </tr>
               </thead>
-              <tbody>
-                <tr><td class="p-2 border">View Summary &amp; Unit Cost</td><td class="p-2 border text-center">✅</td><td class="p-2 border text-center">✅</td><td class="p-2 border text-center">✅</td></tr>
-                <tr><td class="p-2 border">Edit Declarations &amp; Items</td><td class="p-2 border text-center">✅</td><td class="p-2 border text-center">✅</td><td class="p-2 border text-center">✅</td></tr>
-                <tr><td class="p-2 border">Delete Folders / Rows</td><td class="p-2 border text-center">✅</td><td class="p-2 border text-center">✅</td><td class="p-2 border text-center">❌</td></tr>
-                <tr><td class="p-2 border">Manage Users &amp; Passwords</td><td class="p-2 border text-center">✅</td><td class="p-2 border text-center">❌</td><td class="p-2 border text-center">❌</td></tr>
-              </tbody>
+              <tbody id="dashBankTbody"></tbody>
+              <tfoot id="dashBankTfoot" class="bg-slate-100 font-extrabold"></tfoot>
             </table>
           </div>
         </div>
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
-          <table class="w-full text-xs border-collapse">
+      </section>
+
+      <!-- TAB 1: SUMMARY -->
+      <section id="tab-summary" class="hidden space-y-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2 print-card">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">1. Import Summary</h2>
+            <p class="text-xs text-slate-500">Edit declarations below. Changes save locally and sync live to Cloud.</p>
+          </div>
+          <button onclick="addSummaryRow()" class="no-print rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2">+ Add Declaration</button>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto print-card">
+          <table class="w-full text-xs border-collapse min-w-[1100px]">
             <thead class="bg-slate-900 text-white">
-              <tr><th class="p-2.5 border text-left">Username</th><th class="p-2.5 border text-left">Role</th><th class="p-2.5 border">Action</th></tr>
+              <tr>
+                <th class="p-2 border border-slate-700">DEC-NO</th>
+                <th class="p-2 border border-slate-700">Date</th>
+                <th class="p-2 border border-slate-700">Bank Permit</th>
+                <th class="p-2 border border-slate-700">LC USD</th>
+                <th class="p-2 border border-slate-700">Cust USD</th>
+                <th class="p-2 border border-slate-700">CIF (Birr)</th>
+                <th class="p-2 border border-slate-700">DPV (Birr)</th>
+                <th class="p-2 border border-slate-700">Duty</th>
+                <th class="p-2 border border-slate-700">Excise</th>
+                <th class="p-2 border border-slate-700">Sur-Tax</th>
+                <th class="p-2 border border-slate-700">Banks</th>
+                <th class="p-2 border border-slate-700">Inland</th>
+                <th class="p-2 border border-slate-700">Total Cost (L/C)</th>
+                <th class="p-2 border border-slate-700 no-print">Action</th>
+              </tr>
             </thead>
-            <tbody id="usersTbody"></tbody>
+            <tbody id="summaryTbody"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- TAB 5: AUDIT LOG & BACKUP -->
-      <section id="tab-audit" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+      <!-- TAB 2: UNIT COST BREAKDOWN -->
+      <section id="tab-breakdown" class="hidden space-y-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2 print-card">
           <div>
-            <h2 class="font-bold text-slate-900">Audit Log &amp; Backup / Restore</h2>
-            <p class="text-xs text-slate-500">Download a complete JSON backup or restore a previously saved workspace.</p>
+            <h2 class="text-base font-extrabold text-slate-900">2. Unit Cost Breakdown (OF/AI/FD/026)</h2>
+            <p class="text-xs text-slate-500">Active Declaration: <span id="activeDecLabel" class="font-bold text-sky-700"></span></p>
           </div>
-          <div class="flex gap-2">
-            <button onclick="exportBackupJSON()" class="rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold px-3 py-2">Export JSON Backup</button>
-            <label class="rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-xs font-semibold px-3 py-2 cursor-pointer">
-              Restore JSON
-              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
-            </label>
-          </div>
+          <select id="activeDecSelect" onchange="selectActiveDec(this.value)" class="no-print tbl-input w-48 py-1.5"></select>
         </div>
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto max-h-96">
-          <table class="w-full text-xs border-collapse">
-            <thead class="bg-slate-900 text-white sticky top-0">
-              <tr><th class="p-2 border text-left">Time</th><th class="p-2 border text-left">User</th><th class="p-2 border text-left">Action</th></tr>
-            </thead>
-            <tbody id="auditTbody"></tbody>
-          </table>
+        <div id="breakdownCard" class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 print-card"></div>
+      </section>
+
+      <!-- TAB 3: AUDIT LOG -->
+      <section id="tab-audit" class="hidden space-y-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 print-card">
+          <h2 class="text-base font-extrabold text-slate-900 mb-3">3. Audit Log</h2>
+          <div id="auditList" class="space-y-1.5 text-xs text-slate-700"></div>
         </div>
       </section>
+
     </main>
   </div>
 
-  <!-- Core Application Logic -->
-  <script>
-    const fmt = (n, d = 2) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-    const num = (v) => parseFloat(v) || 0;
-    const hashSimple = (str) => btoa(unescape(encodeURIComponent('AI_' + str)));
+  <!-- Reusable Modal -->
+  <div id="appModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-sm font-bold">Modal</h3>
+        <button onclick="closeModal()" class="text-slate-300 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <div id="modalBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+      <div id="modalFooter" class="px-4 py-3 bg-slate-50 border-t flex justify-end gap-2"></div>
+    </div>
+  </div>
 
-    const defaultItems = [
-      { name: 'CRGO Core M3 For Transformers', hs: '8504 9000', unit: 'KGS', code: '8504-9000' },
-      { name: 'Copper Strip', hs: '8544 1110', unit: 'KGS', code: '8544-1110' },
-      { name: 'Enamelled Copper Wire', hs: '8544 1110', unit: 'KGS', code: '8544-1110' },
-      { name: 'LV bushing with brass parts, seals 20mm', hs: '8546 9000', unit: 'PCS.', code: '8546-9000' },
-      { name: 'HV bushing 530 mm 15kva 12mm', hs: '8546 9000', unit: 'PCS.', code: '8546-9000' },
-      { name: 'HV bushing 1080mm 33kva', hs: '8546 9000', unit: 'PCS.', code: '8546-9000' },
-      { name: 'Tap changer 24kv/5amp/5P/linear (L=80)', hs: '8504 9010', unit: 'PCS.', code: '8504-9010' },
-      { name: 'Linear Tap changer 36kv (L100)', hs: '8504 9010', unit: 'PCS.', code: '8504-9010' },
-      { name: 'Linear Tap changer 24kv/10amp/5P/L100', hs: '8504 9010', unit: 'PCS.', code: '8504-9010' },
-      { name: 'Temp Guage with pocket 80mm', hs: '9026 2000', unit: 'PCS.', code: '9026-2000' },
-      { name: 'Oil guage with float', hs: '9026 2000', unit: 'PCS.', code: '9026-2000' },
-      { name: 'Drain Valve 25mm', hs: '8481 8090', unit: 'PCS.', code: '8481-8090' },
-      { name: 'Transformer Cooling Fins (Radiators)', hs: '8504 9010', unit: 'KGS.', code: '8504-9010' },
-      { name: 'Cork Gasket/Strip 50*8mm', hs: '4504 1000', unit: 'mt', code: '4504-1000' },
-      { name: 'Bakelite tube 6mmX9mm', hs: '4412 9900', unit: 'KGS.', code: '4412-9900' },
-      { name: 'Bakelite tube 9mmX12mm', hs: '4412 9900', unit: 'KGS.', code: '4412-9900' },
-      { name: 'Bakelite Strip 40mmX6mmX1M', hs: '4412 9900', unit: 'PCS.', code: '4412-9900' },
-      { name: 'Crepe tape rolls 25mm width', hs: '4808 4000', unit: 'PCS.', code: '4808-4000' },
-      { name: '#4Crepe paper sleeve 2mm radial thickness', hs: '4808 4000', unit: 'M', code: '4808-4000' },
-      { name: '#5 Crepe paper sleeve 3mm radial thickness', hs: '4808 4000', unit: 'M', code: '4808-4000' },
-      { name: '#6 Crepe paper sleeve 3mm radial thickness', hs: '4808 4000', unit: 'mt', code: '4808-4000' },
-      { name: 'Cotton Tape 25 mm width', hs: '5906 1000', unit: 'PCS.', code: '5906-1000' },
-      { name: 'Transformer Insulation Adhesive (Gum Paste)', hs: '3506 9900', unit: 'KGS.', code: '3506-9900' },
-      { name: '2 mill craft paper DIAMOND (HV Coil)', hs: '4808 4000', unit: 'KGS.', code: '4808-4000' },
-      { name: '10Mill pressphan paper (HV coil foundation)', hs: '4808 4000', unit: 'KGS.', code: '4808-4000' },
-      { name: '1 MM pressboard', hs: '4823 9000', unit: 'KGS.', code: '4823-9000' },
-      { name: '1.5 MM pressboard', hs: '4823 9000', unit: 'KGS.', code: '4823-9000' },
-      { name: '2 MM pressboard', hs: '4823 9000', unit: 'KGS.', code: '4823-9000' },
-      { name: '3 MM pressboard', hs: '4823 9000', unit: 'KGS.', code: '4823-9000' },
-      { name: 'Boss Nut 12/30mm (3pcs)', hs: '7318 1500', unit: 'KGS.', code: '7318-1500' },
-      { name: 'Bolt 12x50mm (40pcs)', hs: '7318 1500', unit: 'KGS.', code: '7318-1500' },
-      { name: 'Plain washers 12mm (58pcs)', hs: '7318 1500', unit: 'KGS.', code: '7318-1500' },
-      { name: 'Spring Washer 12mm', hs: '7318 1500', unit: 'KGS.', code: '7318-1500' },
-      { name: 'Bolt without head 10X65mm', hs: '7318 1500', unit: 'KGS.', code: '7318-1500' },
-      { name: 'Nut 12mm', hs: '7318 1500', unit: 'KGS.', code: '7318-1500' },
-      { name: 'Nut 10mm', hs: '7318 1500', unit: 'KGS', code: '7318-1500' },
-      { name: 'Plain Washers 10mm', hs: '7318 1500', unit: 'KG', code: '7318-1500' },
-      { name: 'Spring Washer 10mm', hs: '7318 1500', unit: 'KG', code: '7318-1500' }
-    ];
+  <script>
+    const STORAGE_KEY = 'advantage_import_cost_state_v2';
+    const SESSION_KEY = 'advantage_session_user';
+    const CLOUD_DOC_PATH = ['import_cost_apps', 'advantage_industrials'];
 
     const defaultState = {
       activeDecNo: '4-14501/26',
+      banksList: [
+        { name: 'Awash Bank (AB)', prefixes: 'AIB,AB,AWASH' },
+        { name: 'Zemen Bank (ZE)', prefixes: 'ZE,ZEMEN' },
+        { name: 'Siinqee Bank (SIB)', prefixes: 'SIB,SIINQEE,SINQEE' },
+        { name: 'Gadaa Bank (GD)', prefixes: 'GD,GADAA,GADA' }
+      ],
       summary: [
         {
-          date: '20-Jul-2026', decNo: '4-14501/26', bankPermit: 'SIBIBD01004912026', bolNo: 'PENCB26006633',
-          custUsd: 111863.80, custRate: 161.605, custFreight: 1399218.53, custIns: 15487.11,
-          lcUsd: 111863.80, lcRate: 162.0724, lcFreight: 1431886.59, lcIns: 15487.11,
-          duty: 1823154.10, excise: 30416.55, surTax: 0, social: 583381.81, custOthers: 0,
-          inland: 582821.00, banks: 1086678.34, warehouse: 39490.47, transit: 25000.00,
-          contMeas: 0, insModjo: 0, loadUnload: 0, vat: 3274787.10, withTax: 0
+          decNo: '4-14501/26',
+          date: '2026-07-20',
+          permit: 'SIBIBD01004912026',
+          lcUsd: 111863.80,
+          custUsd: 111863.80,
+          cif: 19577408.24,
+          dpv: 19492455.04,
+          duty: 1823154.10,
+          excise: 30416.55,
+          surTax: 0,
+          social: 0,
+          banks: 1086678.34,
+          inland: 582821.00
         }
       ],
-      declarationFolders: {
-        '4-14501/26': [
-          { sel: false, name: 'CRGO Core M3 For Transformers', hs: '8504 9000', unit: 'Kg', qty: 6630, unitUsd: 4.00, custUnitUsd: 4.00, itemCode: '8504-9000', grv: 'GRV 7381' },
-          { sel: false, name: 'LV bushing with brass parts, seals 20mm', hs: '8546 9000', unit: 'Pcs', qty: 2384, unitUsd: 6.00, custUnitUsd: 6.00, itemCode: '8546-9000', grv: 'GRV 7381' }
-        ]
-      },
-      itemMaster: defaultItems,
-      users: [{ username: 'admin', passwordHash: hashSimple('admin123'), role: 'Admin' }],
-      auditLog: [{ time: new Date().toISOString(), user: 'system', action: 'Initialized Advantage Industrials PLC Import Cost Workspace' }]
+      audit: []
     };
 
     window.state = JSON.parse(JSON.stringify(defaultState));
-    window.currentUser = null;
-    const LOCAL_STORAGE_KEY = 'ai_import_cost_state_v1';
-    const SESSION_USER_KEY = 'ai_logged_in_user_v1';
 
-    try {
-      const savedLocal = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (savedLocal) {
-        const parsed = JSON.parse(savedLocal);
-        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.summary)) {
-          window.state = parsed;
-        }
-      }
-    } catch (e) { console.error('Local load failed:', e); }
-
-    function restoreSession() {
-      try {
-        const savedUser = localStorage.getItem(SESSION_USER_KEY);
-        if (savedUser) {
-          const u = JSON.parse(savedUser);
-          if (u && u.username) {
-            window.currentUser = u;
-            const lbl = document.getElementById('headerUserLabel');
-            if (lbl) lbl.textContent = `${u.username} (${u.role})`;
-            document.getElementById('loginScreen').classList.add('hidden');
-            document.getElementById('appShell').classList.remove('hidden');
-            document.getElementById('appShell').classList.add('flex');
-          }
-        }
-      } catch (e) { console.error('Session restore failed:', e); }
+    function fmt(n) {
+      return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function showToast(msg, type = 'ok') {
-      const box = document.getElementById('toastContainer');
-      const el = document.createElement('div');
-      el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold text-white transition ${type === 'err' ? 'bg-rose-600' : 'bg-slate-900 border border-emerald-500/40'}`;
-      el.textContent = msg;
-      box.appendChild(el);
-      setTimeout(() => el.remove(), 3500);
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = `fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-lg text-xs font-semibold text-white shadow-lg ${
+        type === 'err' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'
+      }`;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 3200);
     }
 
-    function addAudit(action) {
-      if (!window.state.auditLog) window.state.auditLog = [];
-      window.state.auditLog.unshift({
-        time: new Date().toLocaleString(),
-        user: window.currentUser ? window.currentUser.username : 'system',
-        action
-      });
-      if (window.state.auditLog.length > 200) window.state.auditLog.pop();
+    function setSyncBadge(text, colorClass) {
+      const el = document.getElementById('syncBadge');
+      if (!el) return;
+      el.textContent = text;
+      el.className = `text-[11px] font-semibold px-2.5 py-1 rounded-full ${colorClass}`;
     }
 
-    window.saveState = function () {
+    function loadLocalState() {
       try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(window.state || {}));
-      } catch (e) { console.error('Local save failed:', e); }
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            window.state = Object.assign({}, defaultState, parsed);
+          }
+        }
+      } catch (e) { console.warn('Local load error:', e); }
+    }
+
+    window.saveState = function() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(window.state));
+      } catch (e) {}
       if (typeof window.pushStateToCloud === 'function') {
-        clearTimeout(window._cloudSaveTimer);
-        window.pushStateToCloud(); // Instant sync (no delay)
+        window.pushStateToCloud(false);
       }
-      renderKPIs();
-      renderDashboard();
     };
 
-    function handleLogin(e) {
-      e.preventDefault();
-      const u = document.getElementById('loginUsername').value.trim();
-      const p = document.getElementById('loginPassword').value;
-      const found = (window.state.users || []).find(x => x.username === u && x.passwordHash === hashSimple(p));
-      const err = document.getElementById('loginError');
-      const ok = document.getElementById('loginSuccess');
-      if (!found) {
-        if (ok) ok.classList.add('hidden');
-        err.textContent = 'Incorrect username or password! Please try again.';
-        err.classList.remove('hidden');
-        showToast('Incorrect username or password!', 'err');
-        return;
+    function manualSaveNow() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(window.state));
+      } catch (e) {}
+      if (typeof window.pushStateToCloud === 'function') {
+        window.pushStateToCloud(true);
+      } else {
+        showToast('Saved locally!', 'warn');
       }
-      err.classList.add('hidden');
-      if (ok) {
-        ok.textContent = 'Password correct! Signing in...';
-        ok.classList.remove('hidden');
-      }
-      showToast(`Welcome ${found.username}! Password correct.`);
-      window.currentUser = found;
-      try { localStorage.setItem(SESSION_USER_KEY, JSON.stringify({ username: found.username, role: found.role })); } catch (e) {}
-      document.getElementById('headerUserLabel').textContent = `${found.username} (${found.role})`;
-      setTimeout(() => {
-        if (ok) ok.classList.add('hidden');
-        document.getElementById('loginScreen').classList.add('hidden');
-        document.getElementById('appShell').classList.remove('hidden');
-        document.getElementById('appShell').classList.add('flex');
-        addAudit('Logged in');
-        renderAll();
-      }, 450);
     }
 
-    function logout() {
-      addAudit('Logged out');
-      window.currentUser = null;
-      try { localStorage.removeItem(SESSION_USER_KEY); } catch (e) {}
-      document.getElementById('appShell').classList.add('hidden');
-      document.getElementById('appShell').classList.remove('flex');
-      document.getElementById('loginScreen').classList.remove('hidden');
+    function addAudit(msg) {
+      if (!Array.isArray(window.state.audit)) window.state.audit = [];
+      const user = localStorage.getItem(SESSION_KEY) || 'admin';
+      window.state.audit.unshift({ time: new Date().toLocaleString(), user, msg });
+      if (window.state.audit.length > 50) window.state.audit.pop();
     }
 
-    function switchTab(tab) {
-      ['dashboard', 'summary', 'breakdown', 'consolidated', 'items', 'users', 'audit'].forEach(t => {
-        const el = document.getElementById('tab-' + t);
-        if (el) el.classList.toggle('hidden', t !== tab);
+    function handleLogin() {
+      const u = (document.getElementById('loginUser')?.value || '').trim();
+      const p = (document.getElementById('loginPass')?.value || '').trim();
+      const msg = document.getElementById('loginMsg');
+      if (u === 'admin' && p === 'admin123') {
+        localStorage.setItem(SESSION_KEY, u);
+        msg.textContent = 'Password correct! Signing in...';
+        msg.className = 'text-xs font-semibold p-2.5 rounded-lg text-center bg-emerald-100 text-emerald-700';
+        msg.classList.remove('hidden');
+        setTimeout(() => {
+          document.getElementById('loginOverlay').classList.add('hidden');
+          document.getElementById('appRoot').classList.remove('hidden');
+          window.renderAll();
+        }, 300);
+      } else {
+        msg.textContent = 'Incorrect username or password!';
+        msg.className = 'text-xs font-semibold p-2.5 rounded-lg text-center bg-rose-100 text-rose-700';
+        msg.classList.remove('hidden');
+      }
+    }
+
+    function handleLogout() {
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById('appRoot').classList.add('hidden');
+      document.getElementById('loginOverlay').classList.remove('hidden');
+      document.getElementById('loginMsg').classList.add('hidden');
+    }
+
+    function restoreSession() {
+      if (localStorage.getItem(SESSION_KEY)) {
+        document.getElementById('loginOverlay').classList.add('hidden');
+        document.getElementById('appRoot').classList.remove('hidden');
+      }
+    }
+
+    function switchTab(id) {
+      ['dashboard', 'summary', 'breakdown', 'audit'].forEach(t => {
+        document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== id);
+        document.getElementById(`btn-tab-${t}`)?.classList.toggle('active', t === id);
       });
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        const active = btn.dataset.tab === tab;
-        btn.className = active
-          ? 'tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-sky-600 text-white'
-          : 'tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800';
-      });
-      renderAll();
+      window.renderAll();
+    }
+
+    function ensureBanksList() {
+      if (!Array.isArray(window.state.banksList)) {
+        window.state.banksList = JSON.parse(JSON.stringify(defaultState.banksList));
+      }
+      return window.state.banksList;
     }
 
     function detectBankFromPermit(permit) {
       const p = String(permit || '').trim().toUpperCase().replace(/[\s\-\/]+/g, '');
-      if (p.startsWith('AIB') || p.startsWith('AB') || p.includes('AWASH')) return 'Awash Bank (AB)';
-      if (p.startsWith('ZE') || p.includes('ZEMEN')) return 'Zemen Bank (ZE)';
-      if (p.startsWith('SIB') || p.includes('SIINQEE') || p.includes('SINQEE')) return 'Siinqee Bank (SIB)';
-      if (p.startsWith('GD') || p.includes('GADAA') || p.includes('GADA')) return 'Gadaa Bank (GD)';
+      const list = ensureBanksList();
+      for (const b of list) {
+        const prefs = String(b.prefixes || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+        if (prefs.some(pr => p.startsWith(pr) || p.includes(pr))) return b.name;
+      }
       return 'Other Banks';
     }
 
-    function selectActiveDec(decNo) {
-      window.state.activeDecNo = decNo;
-      if (!window.state.declarationFolders[decNo]) {
-        window.state.declarationFolders[decNo] = [];
-      }
-      renderAll();
-    }
-
-    function getActiveSummary() {
-      return (window.state.summary || []).find(r => r.decNo === window.state.activeDecNo) || window.state.summary[0] || null;
-    }
-
-    function calcSummaryRow(r) {
-      const dpv = (num(r.custUsd) * num(r.custRate)) + num(r.custFreight) + num(r.custIns);
-      const cif = (num(r.lcUsd) * num(r.lcRate)) + num(r.lcFreight) + num(r.lcIns);
-      const diff = dpv - cif;
-      const addCosts = num(r.duty) + num(r.excise) + num(r.surTax) + num(r.social) + num(r.custOthers) +
-                       num(r.inland) + num(r.banks) + num(r.warehouse) + num(r.transit) +
-                       num(r.contMeas) + num(r.insModjo) + num(r.loadUnload);
-      return { dpv, cif, diff, costCustom: dpv + addCosts, costLc: cif + addCosts };
+    function calcRowTotalLC(r) {
+      return Number(r.cif||0) + Number(r.duty||0) + Number(r.excise||0) + Number(r.surTax||0) + Number(r.social||0) + Number(r.banks||0) + Number(r.inland||0);
     }
 
     function renderKPIs() {
-      const s = getActiveSummary();
-      const decEl = document.getElementById('kpiActiveDec');
-      const pmEl = document.getElementById('kpiBankPermit');
-      if (decEl) decEl.textContent = s ? (s.decNo || '-') : '-';
-      if (pmEl) pmEl.textContent = s ? `Permit: ${s.bankPermit || '-'}` : 'Permit: -';
-      if (!s) return;
-      const c = calcSummaryRow(s);
-      const dpvEl = document.getElementById('kpiDPV');
-      const cifEl = document.getElementById('kpiCIF');
-      const diffEl = document.getElementById('kpiDiff');
-      if (dpvEl) dpvEl.textContent = fmt(c.dpv);
-      if (cifEl) cifEl.textContent = fmt(c.cif);
-      if (diffEl) diffEl.textContent = fmt(c.diff);
+      const el = document.getElementById('kpiGrid');
+      if (!el) return;
+      const rows = window.state.summary || [];
+      let lcUsd = 0, cif = 0, dpv = 0, duty = 0, banks = 0, totalLc = 0;
+      rows.forEach(r => {
+        lcUsd += Number(r.lcUsd||0);
+        cif += Number(r.cif||0);
+        dpv += Number(r.dpv||0);
+        duty += Number(r.duty||0);
+        banks += Number(r.banks||0);
+        totalLc += calcRowTotalLC(r);
+      });
+      const cards = [
+        { label: 'TOTAL LC USD ($)', val: fmt(lcUsd), color: 'text-emerald-700' },
+        { label: 'TOTAL CIF (L/C)', val: fmt(cif), color: 'text-sky-700' },
+        { label: 'TOTAL DPV (CUSTOMS)', val: fmt(dpv), color: 'text-indigo-700' },
+        { label: 'DIFF (DPV - CIF)', val: fmt(dpv - cif), color: (dpv - cif) < 0 ? 'text-rose-600' : 'text-emerald-700' },
+        { label: 'TOTAL DUTY', val: fmt(duty), color: 'text-slate-900' },
+        { label: 'TOTAL IMPORT COST', val: fmt(totalLc), color: 'text-violet-700' }
+      ];
+      el.innerHTML = cards.map(c => `
+        <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 print-card">
+          <div class="text-[10px] font-bold text-slate-500">${c.label}</div>
+          <div class="text-sm sm:text-base font-extrabold mt-1 ${c.color}">${c.val}</div>
+        </div>
+      `).join('');
     }
-
-    function renderSummary() {
-      const tbody = document.getElementById('summaryTbody');
-      const tfoot = document.getElementById('summaryTfoot');
-      if (!tbody || !tfoot) return;
-      let totals = { custUsd: 0, custFreight: 0, custIns: 0, dpv: 0, lcUsd: 0, lcFreight: 0, lcIns: 0, cif: 0, diff: 0, duty: 0, excise: 0, surTax: 0, social: 0, custOthers: 0, inland: 0, banks: 0, warehouse: 0, transit: 0, contMeas: 0, insModjo: 0, loadUnload: 0, costCustom: 0, costLc: 0, vat: 0, withTax: 0 };
-
-      tbody.innerHTML = (window.state.summary || []).map((r, i) => {
-        const c = calcSummaryRow(r);
-        Object.keys(totals).forEach(k => totals[k] += (k in c ? c[k] : num(r[k])));
-        const isSel = r.decNo === window.state.activeDecNo;
-        const inp = (field, w = 'w-24') => `<input class="tbl-input ${w} num" value="${r[field] ?? 0}" onchange="updateSummary(${i}, '${field}', this.value)" />`;
-        const txt = (field, w = 'w-28') => `<input class="tbl-input ${w}" value="${r[field] ?? ''}" onchange="updateSummary(${i}, '${field}', this.value)" />`;
-        return `<tr class="${isSel ? 'bg-sky-50' : 'bg-white'} hover:bg-slate-50">
-          <td class="p-1.5 border text-center sticky-col ${isSel ? 'bg-sky-50' : 'bg-white'}">
-            <input type="radio" name="activeDec" ${isSel ? 'checked' : ''} onchange="selectActiveDec('${r.decNo}')" />
-          </td>
-          <td class="p-1 border">${txt('date', 'w-24')}</td>
-          <td class="p-1 border font-semibold">${txt('decNo', 'w-28')}</td>
-          <td class="p-1 border">${txt('bankPermit', 'w-36')}</td>
-          <td class="p-1 border">${txt('bolNo', 'w-32')}</td>
-          <td class="p-1 border bg-sky-50/40">${inp('custUsd')}</td>
-          <td class="p-1 border bg-sky-50/40">${inp('custRate', 'w-20')}</td>
-          <td class="p-1 border bg-sky-50/40">${inp('custFreight')}</td>
-          <td class="p-1 border bg-sky-50/40">${inp('custIns')}</td>
-          <td class="p-1.5 border num font-bold text-sky-900 bg-sky-50">${fmt(c.dpv)}</td>
-          <td class="p-1 border bg-emerald-50/40">${inp('lcUsd')}</td>
-          <td class="p-1 border bg-emerald-50/40">${inp('lcRate', 'w-20')}</td>
-          <td class="p-1 border bg-emerald-50/40">${inp('lcFreight')}</td>
-          <td class="p-1 border bg-emerald-50/40">${inp('lcIns')}</td>
-          <td class="p-1.5 border num font-bold text-emerald-900 bg-emerald-50">${fmt(c.cif)}</td>
-          <td class="p-1.5 border num font-bold text-amber-800 bg-amber-50">${fmt(c.diff)}</td>
-          <td class="p-1 border">${inp('duty')}</td>
-          <td class="p-1 border">${inp('excise')}</td>
-          <td class="p-1 border">${inp('surTax')}</td>
-          <td class="p-1 border">${inp('social')}</td>
-          <td class="p-1 border">${inp('custOthers')}</td>
-          <td class="p-1 border">${inp('inland')}</td>
-          <td class="p-1 border">${inp('banks')}</td>
-          <td class="p-1 border">${inp('warehouse')}</td>
-          <td class="p-1 border">${inp('transit')}</td>
-          <td class="p-1 border">${inp('contMeas')}</td>
-          <td class="p-1 border">${inp('insModjo')}</td>
-          <td class="p-1 border">${inp('loadUnload')}</td>
-          <td class="p-1.5 border num font-bold text-sky-900 bg-sky-100/60">${fmt(c.costCustom)}</td>
-          <td class="p-1.5 border num font-bold text-emerald-900 bg-emerald-100/60">${fmt(c.costLc)}</td>
-          <td class="p-1 border">${inp('vat')}</td>
-          <td class="p-1 border">${inp('withTax')}</td>
-          <td class="p-1 border text-center no-print"><button onclick="deleteSummaryRow(${i})" class="text-rose-600 font-bold">✕</button></td>
-        </tr>`;
-      }).join('');
-
-      tfoot.innerHTML = `<tr>
-        <td colspan="5" class="p-2 border text-right">TOTAL</td>
-        <td class="p-2 border num">${fmt(totals.custUsd)}</td><td class="p-2 border"></td>
-        <td class="p-2 border num">${fmt(totals.custFreight)}</td><td class="p-2 border num">${fmt(totals.custIns)}</td>
-        <td class="p-2 border num text-sky-900">${fmt(totals.dpv)}</td>
-        <td class="p-2 border num">${fmt(totals.lcUsd)}</td><td class="p-2 border"></td>
-        <td class="p-2 border num">${fmt(totals.lcFreight)}</td><td class="p-2 border num">${fmt(totals.lcIns)}</td>
-        <td class="p-2 border num text-emerald-900">${fmt(totals.cif)}</td>
-        <td class="p-2 border num text-amber-900">${fmt(totals.diff)}</td>
-        <td class="p-2 border num">${fmt(totals.duty)}</td><td class="p-2 border num">${fmt(totals.excise)}</td>
-        <td class="p-2 border num">${fmt(totals.surTax)}</td><td class="p-2 border num">${fmt(totals.social)}</td>
-        <td class="p-2 border num">${fmt(totals.custOthers)}</td><td class="p-2 border num">${fmt(totals.inland)}</td>
-        <td class="p-2 border num">${fmt(totals.banks)}</td><td class="p-2 border num">${fmt(totals.warehouse)}</td>
-        <td class="p-2 border num">${fmt(totals.transit)}</td><td class="p-2 border num">${fmt(totals.contMeas)}</td>
-        <td class="p-2 border num">${fmt(totals.insModjo)}</td><td class="p-2 border num">${fmt(totals.loadUnload)}</td>
-        <td class="p-2 border num text-sky-900">${fmt(totals.costCustom)}</td>
-        <td class="p-2 border num text-emerald-900">${fmt(totals.costLc)}</td>
-        <td class="p-2 border num">${fmt(totals.vat)}</td><td class="p-2 border num">${fmt(totals.withTax)}</td>
-        <td class="p-2 border no-print"></td>
-      </tr>`;
-    }
+    window.renderKPIs = renderKPIs;
 
     function renderDashboard() {
       const tb = document.getElementById('dashBankTbody');
       const tf = document.getElementById('dashBankTfoot');
+      const cnt = document.getElementById('dashDeclCount');
       if (!tb || !tf) return;
 
-      const bankOrder = ['Awash Bank (AB)', 'Zemen Bank (ZE)', 'Siinqee Bank (SIB)', 'Gadaa Bank (GD)', 'Other Banks'];
+      const rows = window.state.summary || [];
+      if (cnt) cnt.textContent = `${rows.length} Declaration${rows.length === 1 ? '' : 's'}`;
+
+      const list = ensureBanksList();
+      const order = [...list.map(b => b.name), 'Other Banks'];
       const map = {};
-      bankOrder.forEach(b => {
-        map[b] = { name: b, count: 0, lcUsd: 0, custUsd: 0, cif: 0, dpv: 0, diff: 0, duty: 0, excise: 0, surTax: 0, social: 0, banks: 0, inland: 0, costDpv: 0, costLc: 0 };
+      order.forEach(b => map[b] = { name: b, count: 0, lcUsd: 0, custUsd: 0, cif: 0, dpv: 0, duty: 0, banks: 0, inland: 0, totalLc: 0 });
+
+      rows.forEach(r => {
+        const bName = detectBankFromPermit(r.permit);
+        if (!map[bName]) map[bName] = { name: bName, count: 0, lcUsd: 0, custUsd: 0, cif: 0, dpv: 0, duty: 0, banks: 0, inland: 0, totalLc: 0 };
+        const m = map[bName];
+        m.count++;
+        m.lcUsd += Number(r.lcUsd||0);
+        m.custUsd += Number(r.custUsd||0);
+        m.cif += Number(r.cif||0);
+        m.dpv += Number(r.dpv||0);
+        m.duty += Number(r.duty||0);
+        m.banks += Number(r.banks||0);
+        m.inland += Number(r.inland||0);
+        m.totalLc += calcRowTotalLC(r);
       });
 
-      const grand = { count: 0, lcUsd: 0, custUsd: 0, cif: 0, dpv: 0, diff: 0, duty: 0, excise: 0, surTax: 0, social: 0, banks: 0, inland: 0, costDpv: 0, costLc: 0 };
-
-      (window.state.summary || []).forEach(r => {
-        const c = calcSummaryRow(r);
-        const bName = detectBankFromPermit(r.bankPermit);
-        const b = map[bName];
-        b.count += 1; b.lcUsd += num(r.lcUsd); b.custUsd += num(r.custUsd);
-        b.cif += c.cif; b.dpv += c.dpv; b.diff += c.diff;
-        b.duty += num(r.duty); b.excise += num(r.excise); b.surTax += num(r.surTax);
-        b.social += num(r.social); b.banks += num(r.banks); b.inland += num(r.inland);
-        b.costDpv += c.costCustom; b.costLc += c.costLc;
-
-        grand.count += 1; grand.lcUsd += num(r.lcUsd); grand.custUsd += num(r.custUsd);
-        grand.cif += c.cif; grand.dpv += c.dpv; grand.diff += c.diff;
-        grand.duty += num(r.duty); grand.excise += num(r.excise); grand.surTax += num(r.surTax);
-        grand.social += num(r.social); grand.banks += num(r.banks); grand.inland += num(r.inland);
-        grand.costDpv += c.costCustom; grand.costLc += c.costLc;
-      });
-
-      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setTxt('dashTotLcUsd', fmt(grand.lcUsd));
-      setTxt('dashTotCif', fmt(grand.cif));
-      setTxt('dashTotDpv', fmt(grand.dpv));
-      setTxt('dashTotDiff', fmt(grand.diff));
-      setTxt('dashTotCostDpv', fmt(grand.costDpv));
-      setTxt('dashTotCostLc', fmt(grand.costLc));
-      setTxt('dashDuty', fmt(grand.duty));
-      setTxt('dashExcise', fmt(grand.excise));
-      setTxt('dashSurTax', fmt(grand.surTax));
-      setTxt('dashSocial', fmt(grand.social));
-      setTxt('dashBanks', fmt(grand.banks));
-      setTxt('dashInland', fmt(grand.inland));
-      setTxt('dashDecCount', `${grand.count} Declaration${grand.count === 1 ? '' : 's'}`);
-
-      tb.innerHTML = bankOrder.map(k => {
+      let g = { count: 0, lcUsd: 0, custUsd: 0, cif: 0, dpv: 0, duty: 0, banks: 0, inland: 0, totalLc: 0 };
+      tb.innerHTML = order.filter(k => k !== 'Other Banks' || map[k].count > 0).map(k => {
         const b = map[k];
-        return `<tr onclick="openBankDeclarationsModal('${b.name}')" title="Click to view ${b.name} declarations" class="hover:bg-sky-50 cursor-pointer transition">
-          <td class="p-2.5 border font-bold text-sky-900 underline decoration-sky-300 underline-offset-2">${b.name}</td>
-          <td class="p-2.5 border text-center font-bold text-sky-700">${b.count}</td>
-          <td class="p-2.5 border num bg-teal-50/40 font-semibold text-teal-900">${fmt(b.lcUsd)}</td>
-          <td class="p-2.5 border num bg-cyan-50/40 font-semibold text-cyan-900">${fmt(b.custUsd)}</td>
-          <td class="p-2.5 border num bg-emerald-50/40 font-semibold text-emerald-900">${fmt(b.cif)}</td>
-          <td class="p-2.5 border num bg-sky-50/40 font-semibold text-sky-900">${fmt(b.dpv)}</td>
-          <td class="p-2.5 border num bg-amber-50/40 font-semibold ${b.diff < 0 ? 'text-rose-700' : 'text-amber-800'}">${fmt(b.diff)}</td>
-          <td class="p-2.5 border num">${fmt(b.duty)}</td>
-          <td class="p-2.5 border num">${fmt(b.excise)}</td>
-          <td class="p-2.5 border num">${fmt(b.surTax)}</td>
-          <td class="p-2.5 border num">${fmt(b.banks)}</td>
-          <td class="p-2.5 border num">${fmt(b.inland)}</td>
-          <td class="p-2.5 border num font-bold bg-slate-50">${fmt(b.costDpv)}</td>
-          <td class="p-2.5 border num font-bold bg-indigo-50/40 text-indigo-900">${fmt(b.costLc)}</td>
+        g.count += b.count; g.lcUsd += b.lcUsd; g.custUsd += b.custUsd; g.cif += b.cif; g.dpv += b.dpv;
+        g.duty += b.duty; g.banks += b.banks; g.inland += b.inland; g.totalLc += b.totalLc;
+        return `<tr onclick="openBankDeclarationsModal('${b.name.replace(/'/g, "\\'")}')" class="hover:bg-sky-50 cursor-pointer transition">
+          <td class="p-2 border font-bold text-sky-700 underline">${b.name}</td>
+          <td class="p-2 border text-center font-semibold">${b.count}</td>
+          <td class="p-2 border text-right">${fmt(b.lcUsd)}</td>
+          <td class="p-2 border text-right">${fmt(b.custUsd)}</td>
+          <td class="p-2 border text-right">${fmt(b.cif)}</td>
+          <td class="p-2 border text-right">${fmt(b.dpv)}</td>
+          <td class="p-2 border text-right ${(b.dpv-b.cif)<0?'text-rose-600':'text-emerald-700'}">${fmt(b.dpv-b.cif)}</td>
+          <td class="p-2 border text-right">${fmt(b.duty)}</td>
+          <td class="p-2 border text-right">${fmt(b.banks)}</td>
+          <td class="p-2 border text-right">${fmt(b.inland)}</td>
+          <td class="p-2 border text-right font-bold">${fmt(b.totalLc)}</td>
         </tr>`;
       }).join('');
 
       tf.innerHTML = `<tr>
-        <td class="p-2.5 border">GRAND TOTAL</td>
-        <td class="p-2.5 border text-center">${grand.count}</td>
-        <td class="p-2.5 border num text-teal-900">${fmt(grand.lcUsd)}</td>
-        <td class="p-2.5 border num text-cyan-900">${fmt(grand.custUsd)}</td>
-        <td class="p-2.5 border num text-emerald-900">${fmt(grand.cif)}</td>
-        <td class="p-2.5 border num text-sky-900">${fmt(grand.dpv)}</td>
-        <td class="p-2.5 border num ${grand.diff < 0 ? 'text-rose-700' : 'text-amber-900'}">${fmt(grand.diff)}</td>
-        <td class="p-2.5 border num">${fmt(grand.duty)}</td>
-        <td class="p-2.5 border num">${fmt(grand.excise)}</td>
-        <td class="p-2.5 border num">${fmt(grand.surTax)}</td>
-        <td class="p-2.5 border num">${fmt(grand.banks)}</td>
-        <td class="p-2.5 border num">${fmt(grand.inland)}</td>
-        <td class="p-2.5 border num">${fmt(grand.costDpv)}</td>
-        <td class="p-2.5 border num text-indigo-900">${fmt(grand.costLc)}</td>
+        <td class="p-2 border">GRAND TOTAL</td>
+        <td class="p-2 border text-center">${g.count}</td>
+        <td class="p-2 border text-right">${fmt(g.lcUsd)}</td>
+        <td class="p-2 border text-right">${fmt(g.custUsd)}</td>
+        <td class="p-2 border text-right">${fmt(g.cif)}</td>
+        <td class="p-2 border text-right">${fmt(g.dpv)}</td>
+        <td class="p-2 border text-right">${fmt(g.dpv-g.cif)}</td>
+        <td class="p-2 border text-right">${fmt(g.duty)}</td>
+        <td class="p-2 border text-right">${fmt(g.banks)}</td>
+        <td class="p-2 border text-right">${fmt(g.inland)}</td>
+        <td class="p-2 border text-right">${fmt(g.totalLc)}</td>
       </tr>`;
     }
 
     function openBankDeclarationsModal(bankName) {
-      const list = (window.state.summary || []).filter(r => detectBankFromPermit(r.bankPermit) === bankName);
-      document.getElementById('modalTitle').textContent = `${bankName} — ${list.length} Declaration${list.length === 1 ? '' : 's'}`;
-      const modalBox = document.querySelector('#appModal > div');
-      if (modalBox) {
-        modalBox.classList.remove('max-w-lg');
-        modalBox.classList.add('max-w-4xl');
-      }
-      if (!list.length) {
-        document.getElementById('modalBody').innerHTML = `<p class="text-slate-500 text-xs">No declarations found for ${bankName}.</p>`;
-      } else {
-        let totLcUsd = 0, totCustUsd = 0, totCif = 0, totDpv = 0;
-        const rowsHtml = list.map(r => {
-          const c = calcSummaryRow(r);
-          totLcUsd += num(r.lcUsd);
-          totCustUsd += num(r.custUsd);
-          totCif += c.cif;
-          totDpv += c.dpv;
-          return `<tr class="hover:bg-slate-50">
-            <td class="p-2 border font-bold text-sky-900">${r.decNo || '-'}</td>
-            <td class="p-2 border">${r.date || '-'}</td>
-            <td class="p-2 border">${r.bankPermit || '-'}</td>
-            <td class="p-2 border num text-teal-800 font-semibold">${fmt(r.lcUsd)}</td>
-            <td class="p-2 border num text-cyan-800">${fmt(r.custUsd)}</td>
-            <td class="p-2 border num text-emerald-800">${fmt(c.cif)}</td>
-            <td class="p-2 border num text-sky-800">${fmt(c.dpv)}</td>
-            <td class="p-2 border text-center">
-              <button onclick="closeModal(); selectActiveDec('${r.decNo}'); switchTab('breakdown');" class="px-2 py-1 rounded bg-sky-700 text-white text-[11px] font-semibold hover:bg-sky-600">Open</button>
-            </td>
-          </tr>`;
-        }).join('');
-        document.getElementById('modalBody').innerHTML = `
-          <div class="overflow-x-auto max-h-96">
-            <table class="w-full text-xs border-collapse">
-              <thead class="bg-slate-100 sticky top-0">
+      const rows = (window.state.summary || []).filter(r => detectBankFromPermit(r.permit) === bankName);
+      document.getElementById('modalTitle').textContent = `${bankName} — ${rows.length} Declaration${rows.length===1?'':'s'}`;
+      document.getElementById('modalBody').innerHTML = rows.length ? `
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead class="bg-slate-100">
+              <tr>
+                <th class="p-2 border text-left">DEC-NO</th>
+                <th class="p-2 border text-left">Date</th>
+                <th class="p-2 border text-left">Bank Permit</th>
+                <th class="p-2 border text-right">LC USD</th>
+                <th class="p-2 border text-right">CIF</th>
+                <th class="p-2 border text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => `
                 <tr>
-                  <th class="p-2 border text-left">DEC-NO</th>
-                  <th class="p-2 border text-left">Date</th>
-                  <th class="p-2 border text-left">Bank Permit</th>
-                  <th class="p-2 border text-right">LC USD ($)</th>
-                  <th class="p-2 border text-right">Cust. USD ($)</th>
-                  <th class="p-2 border text-right">CIF (Birr)</th>
-                  <th class="p-2 border text-right">DPV (Birr)</th>
-                  <th class="p-2 border text-center">Action</th>
+                  <td class="p-2 border font-bold text-sky-700">${r.decNo}</td>
+                  <td class="p-2 border">${r.date || ''}</td>
+                  <td class="p-2 border">${r.permit || ''}</td>
+                  <td class="p-2 border text-right">${fmt(r.lcUsd)}</td>
+                  <td class="p-2 border text-right">${fmt(r.cif)}</td>
+                  <td class="p-2 border text-center">
+                    <button onclick="closeModal(); selectActiveDec('${r.decNo.replace(/'/g, "\\'")}');" class="px-2.5 py-1 rounded bg-sky-600 text-white font-semibold hover:bg-sky-500">Open</button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>${rowsHtml}</tbody>
-              <tfoot class="bg-slate-200 font-bold">
-                <tr>
-                  <td colspan="3" class="p-2 border text-right">TOTAL</td>
-                  <td class="p-2 border num text-teal-900">${fmt(totLcUsd)}</td>
-                  <td class="p-2 border num text-cyan-900">${fmt(totCustUsd)}</td>
-                  <td class="p-2 border num text-emerald-900">${fmt(totCif)}</td>
-                  <td class="p-2 border num text-sky-900">${fmt(totDpv)}</td>
-                  <td class="p-2 border"></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        `;
-      }
-      document.getElementById('modalFooter').innerHTML = `
-        <button onclick="closeModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Close</button>
-      `;
+              `).join('')}
+            </tbody>
+          </table>
+        </div>` : `<p class="text-center text-slate-500 py-4">No declarations found for ${bankName}.</p>`;
+      document.getElementById('modalFooter').innerHTML = `<button onclick="closeModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Close</button>`;
       document.getElementById('appModal').classList.remove('hidden');
       document.getElementById('appModal').classList.add('flex');
     }
 
-    function saveFolderModal(mode) {
-      const val = document.getElementById('modalDecInput').value.trim();
-      if (!val) return;
-      if (mode === 'new') {
-        if (!window.state.declarationFolders[val]) window.state.declarationFolders[val] = [];
-        window.state.activeDecNo = val;
-        addAudit(`Created folder ${val}`);
-      } else {
-        const old = window.state.activeDecNo;
-        window.state.declarationFolders[val] = window.state.declarationFolders[old] || [];
-        if (val !== old) delete window.state.declarationFolders[old];
-        window.state.activeDecNo = val;
-        addAudit(`Renamed folder ${old} -> ${val}`);
-      }
-      closeModal();
-      window.saveState();
-      renderAll();
-    }
-
-    function deleteActiveFolder() {
-      if (window.currentUser?.role === 'Junior Accountant') return showToast('Permission denied.', 'err');
-      const dec = window.state.activeDecNo;
-      delete window.state.declarationFolders[dec];
-      window.state.activeDecNo = Object.keys(window.state.declarationFolders)[0] || '';
-      addAudit(`Deleted folder ${dec}`);
-      window.saveState();
-      renderAll();
-    }
-
-    function getActiveBreakdownRows() {
-      if (!window.state.activeDecNo) return [];
-      if (!window.state.declarationFolders[window.state.activeDecNo]) {
-        window.state.declarationFolders[window.state.activeDecNo] = [];
-      }
-      return window.state.declarationFolders[window.state.activeDecNo];
-    }
-
-    function renderBreakdown() {
-      syncFolderSelector();
-      const s = getActiveSummary() || {};
-      const rows = getActiveBreakdownRows();
-      document.getElementById('breakdownSubtitle').textContent = `Linked Folder / Dec: ${window.state.activeDecNo || '-'} • Permit: ${s.bankPermit || '-'} • Auto proportional allocation from Summary.`;
-      const lcInput = document.getElementById('docHeaderLcInput');
-      const pmEl = document.getElementById('docHeaderPermitNo');
-      const ctInput = document.getElementById('docHeaderContainerInput');
-      if (lcInput) lcInput.value = s.lcNo || '';
-      if (pmEl) pmEl.textContent = s.bankPermit || '-';
-      if (ctInput) ctInput.value = s.containerNo || '';
-      const tbody = document.getElementById('breakdownTbody');
-      const tfoot = document.getElementById('breakdownTfoot');
-
-      const totalLcUsdAll = rows.reduce((a, r) => a + (num(r.qty) * num(r.unitUsd)), 0) || 1;
-      const totalCustUsdAll = rows.reduce((a, r) => a + (num(r.qty) * num(r.custUnitUsd || r.unitUsd)), 0) || 1;
-
-      let t = { qty: 0, totUsd: 0, lcBirr: 0, seaFrt: 0, ins: 0, totLc: 0, custUsd: 0, custFrt: 0, custIns: 0, custBirr: 0, diff: 0, duty: 0, excise: 0, surTax: 0, social: 0, custOthers: 0, inland: 0, banks: 0, warehouse: 0, transit: 0, contMeas: 0, insModjo: 0, loadUnload: 0, totDpv: 0, totCif: 0 };
-
-      const declRowHtml = `<tr class="bg-emerald-50/80 border-y-2 border-emerald-700 font-extrabold text-slate-900">
-        <td class="p-1.5 border no-print"></td>
-        <td colspan="3" class="p-1.5 border sticky-col bg-emerald-50/80 text-center tracking-wide">Decl.No ${window.state.activeDecNo || s.decNo || '-'}</td>
-        <td colspan="33" class="p-1.5 border"></td>
-      </tr>`;
-
-      tbody.innerHTML = declRowHtml + rows.map((r, i) => {
-        const totUsd = num(r.qty) * num(r.unitUsd);
-        const lcPort = totUsd / totalLcUsdAll;
-        const lcBirr = totUsd * num(s.lcRate);
-        const seaFrt = num(s.lcFreight) * lcPort;
-        const ins = num(s.lcIns) * lcPort;
-        const totLc = lcBirr + seaFrt + ins;
-
-        const custUsd = num(r.qty) * num(r.custUnitUsd || r.unitUsd);
-        const custPort = custUsd / totalCustUsdAll;
-        const custFrt = num(s.custFreight) * custPort;
-        const custIns = num(s.custIns) * custPort;
-        const custBirr = (custUsd * num(s.custRate)) + custFrt + custIns;
-        const diff = custBirr - totLc;
-
-        // Customs-based proportional allocation (Duty, Excise, Sur-Tax, Social 3%, Customs Others)
-        const duty = num(s.duty) * custPort;
-        const excise = num(s.excise) * custPort;
-        const surTax = num(s.surTax) * custPort;
-        const social = num(s.social) * custPort;
-        const custOthers = num(s.custOthers) * custPort;
-
-        // LC USD-based proportional allocation (Bank, Inland, Warehouse/Storage, Transit, etc.)
-        const inland = num(s.inland) * lcPort;
-        const banks = num(s.banks) * lcPort;
-        const warehouse = num(s.warehouse) * lcPort;
-        const transit = num(s.transit) * lcPort;
-        const contMeas = num(s.contMeas) * lcPort;
-        const insModjo = num(s.insModjo) * lcPort;
-        const loadUnload = num(s.loadUnload) * lcPort;
-
-        const addCosts = duty + excise + surTax + social + custOthers + inland + banks + warehouse + transit + contMeas + insModjo + loadUnload;
-        const totDpv = custBirr + addCosts;
-        const totCif = totLc + addCosts;
-        const unitPrice = num(r.qty) > 0 ? Math.max(totDpv, totCif) / num(r.qty) : 0;
-
-        t.qty += num(r.qty); t.totUsd += totUsd; t.lcBirr += lcBirr; t.seaFrt += seaFrt; t.ins += ins; t.totLc += totLc;
-        t.custUsd += custUsd; t.custFrt += custFrt; t.custIns += custIns; t.custBirr += custBirr; t.diff += diff;
-        t.duty += duty; t.excise += excise; t.surTax += surTax; t.social += social; t.custOthers += custOthers;
-        t.inland += inland; t.banks += banks; t.warehouse += warehouse; t.transit += transit;
-        t.contMeas += contMeas; t.insModjo += insModjo; t.loadUnload += loadUnload;
-        t.totDpv += totDpv; t.totCif += totCif;
-
-        return `<tr class="bg-white hover:bg-slate-50">
-          <td class="p-1 border text-center no-print"><input type="checkbox" ${r.sel ? 'checked' : ''} onchange="updateBreakdown(${i}, 'sel', this.checked)" /></td>
-          <td class="p-1 border sticky-col bg-white"><input list="itemMasterDatalist" class="tbl-input min-w-[170px]" value="${r.name || ''}" onchange="onPartNameChange(${i}, this.value)" /></td>
-          <td class="p-1 border"><input class="tbl-input w-24" value="${r.hs || ''}" onchange="updateBreakdown(${i}, 'hs', this.value)" /></td>
-          <td class="p-1 border"><input class="tbl-input w-14" value="${r.unit || ''}" onchange="updateBreakdown(${i}, 'unit', this.value)" /></td>
-          <td class="p-1 border"><input class="tbl-input w-20 num" value="${r.qty || 0}" onchange="updateBreakdown(${i}, 'qty', this.value)" /></td>
-          <td class="p-1 border bg-emerald-50/40"><input class="tbl-input w-20 num" value="${r.unitUsd || 0}" onchange="updateBreakdown(${i}, 'unitUsd', this.value)" /></td>
-          <td class="p-1.5 border num bg-emerald-50/40">${fmt(totUsd)}</td>
-          <td class="p-1.5 border num bg-emerald-50/40">${fmt(lcBirr)}</td>
-          <td class="p-1.5 border num bg-emerald-50/40">${fmt(seaFrt)}</td>
-          <td class="p-1.5 border num bg-emerald-50/40">${fmt(ins)}</td>
-          <td class="p-1.5 border num font-bold text-emerald-900 bg-emerald-50">${fmt(totLc)}</td>
-          <td class="p-1.5 border num font-semibold text-sky-900 bg-sky-50" title="Customs USD Portfolio (Cust. USD / Total Cust. USD)">${custPort.toFixed(4)}</td>
-          <td class="p-1 border bg-sky-50/40"><input class="tbl-input w-20 num" value="${r.custUnitUsd || r.unitUsd || 0}" onchange="updateBreakdown(${i}, 'custUnitUsd', this.value)" /></td>
-          <td class="p-1.5 border num bg-sky-50/40">${fmt(custUsd)}</td>
-          <td class="p-1.5 border num bg-sky-50/40">${fmt(custFrt)}</td>
-          <td class="p-1.5 border num bg-sky-50/40">${fmt(custIns)}</td>
-          <td class="p-1.5 border num font-bold text-sky-900 bg-sky-50">${fmt(custBirr)}</td>
-          <td class="p-1.5 border num font-bold text-amber-800 bg-amber-50">${fmt(diff)}</td>
-          <td class="p-1.5 border num">${fmt(duty)}</td>
-          <td class="p-1.5 border num">${fmt(excise)}</td>
-          <td class="p-1.5 border num">${fmt(surTax)}</td>
-          <td class="p-1.5 border num">${fmt(social)}</td>
-          <td class="p-1.5 border num">${fmt(custOthers)}</td>
-          <td class="p-1.5 border num font-semibold text-emerald-900 bg-emerald-50" title="LC USD Portfolio (LC USD / Total LC USD)">${lcPort.toFixed(4)}</td>
-          <td class="p-1.5 border num">${fmt(inland)}</td>
-          <td class="p-1.5 border num">${fmt(banks)}</td>
-          <td class="p-1.5 border num">${fmt(warehouse)}</td>
-          <td class="p-1.5 border num">${fmt(transit)}</td>
-          <td class="p-1.5 border num">${fmt(contMeas)}</td>
-          <td class="p-1.5 border num">${fmt(insModjo)}</td>
-          <td class="p-1.5 border num">${fmt(loadUnload)}</td>
-          <td class="p-1.5 border num font-bold text-sky-900 bg-sky-100/60">${fmt(totDpv)}</td>
-          <td class="p-1.5 border num font-bold text-emerald-900 bg-emerald-100/60">${fmt(totCif)}</td>
-          <td class="p-1.5 border num font-extrabold text-teal-900 bg-teal-50">${fmt(unitPrice)}</td>
-          <td class="p-1 border"><input class="tbl-input w-24" value="${r.itemCode || ''}" onchange="updateBreakdown(${i}, 'itemCode', this.value)" /></td>
-          <td class="p-1 border"><input class="tbl-input w-24" value="${r.grv || ''}" onchange="updateBreakdown(${i}, 'grv', this.value)" /></td>
-          <td class="p-1 border text-center no-print"><button onclick="deleteBreakdownRow(${i})" class="text-rose-600 font-bold">✕</button></td>
-        </tr>`;
-      }).join('');
-
-      tfoot.innerHTML = `<tr>
-        <td colspan="4" class="p-2 border text-right">TOTAL</td>
-        <td class="p-2 border num">${fmt(t.qty)}</td>
-        <td class="p-2 border"></td>
-        <td class="p-2 border num">${fmt(t.totUsd)}</td>
-        <td class="p-2 border num">${fmt(t.lcBirr)}</td>
-        <td class="p-2 border num">${fmt(t.seaFrt)}</td>
-        <td class="p-2 border num">${fmt(t.ins)}</td>
-        <td class="p-2 border num text-emerald-900">${fmt(t.totLc)}</td>
-        <td class="p-2 border num">1.0000</td>
-        <td class="p-2 border"></td>
-        <td class="p-2 border num">${fmt(t.custUsd)}</td>
-        <td class="p-2 border num">${fmt(t.custFrt)}</td>
-        <td class="p-2 border num">${fmt(t.custIns)}</td>
-        <td class="p-2 border num text-sky-900">${fmt(t.custBirr)}</td>
-        <td class="p-2 border num text-amber-900">${fmt(t.diff)}</td>
-        <td class="p-2 border num">${fmt(t.duty)}</td>
-        <td class="p-2 border num">${fmt(t.excise)}</td>
-        <td class="p-2 border num">${fmt(t.surTax)}</td>
-        <td class="p-2 border num">${fmt(t.social)}</td>
-        <td class="p-2 border num">${fmt(t.custOthers)}</td>
-        <td class="p-2 border num text-emerald-900">1.0000</td>
-        <td class="p-2 border num">${fmt(t.inland)}</td>
-        <td class="p-2 border num">${fmt(t.banks)}</td>
-        <td class="p-2 border num">${fmt(t.warehouse)}</td>
-        <td class="p-2 border num">${fmt(t.transit)}</td>
-        <td class="p-2 border num">${fmt(t.contMeas)}</td>
-        <td class="p-2 border num">${fmt(t.insModjo)}</td>
-        <td class="p-2 border num">${fmt(t.loadUnload)}</td>
-        <td class="p-2 border num text-sky-900">${fmt(t.totDpv)}</td>
-        <td class="p-2 border num text-emerald-900">${fmt(t.totCif)}</td>
-        <td colspan="4" class="p-2 border"></td>
-      </tr>`;
-    }
-
-    function onPartNameChange(i, name) {
-      const rows = getActiveBreakdownRows();
-      rows[i].name = name;
-      const found = (window.state.itemMaster || []).find(it => it.name.toLowerCase() === name.toLowerCase());
-      if (found) {
-        rows[i].hs = found.hs;
-        rows[i].unit = found.unit;
-        rows[i].itemCode = found.code || found.hs;
-      }
-      window.saveState();
-      renderBreakdown();
-    }
-
-    function updateBreakdown(i, field, val) {
-      const rows = getActiveBreakdownRows();
-      rows[i][field] = ['qty', 'unitUsd', 'custUnitUsd'].includes(field) ? num(val) : val;
-      window.saveState();
-      renderBreakdown();
-    }
-
-    function addBreakdownRow() {
-      getActiveBreakdownRows().push({ sel: false, name: '', hs: '', unit: 'Kg', qty: 0, unitUsd: 0, custUnitUsd: 0, itemCode: '', grv: '' });
-      window.saveState();
-      renderBreakdown();
-    }
-
-    function deleteBreakdownRow(i) {
-      if (window.currentUser?.role === 'Junior Accountant') return showToast('Permission denied.', 'err');
-      getActiveBreakdownRows().splice(i, 1);
-      window.saveState();
-      renderBreakdown();
-    }
-
-    function toggleSelectAllBreakdown(flag) {
-      getActiveBreakdownRows().forEach(r => r.sel = flag);
-      renderBreakdown();
-    }
-
-    function applyBulkGRV() {
-      const grv = document.getElementById('bulkGrvInput').value.trim();
-      if (!grv) return showToast('Enter a GRV number first.', 'err');
-      let count = 0;
-      getActiveBreakdownRows().forEach(r => { if (r.sel) { r.grv = grv; count++; } });
-      window.saveState();
-      renderBreakdown();
-      showToast(`Assigned ${grv} to ${count} rows.`);
-    }
-
-    function openBulkPasteModal() {
-      document.getElementById('modalTitle').textContent = 'Bulk Paste Rows (Tab/Comma separated)';
-      document.getElementById('modalBody').innerHTML = `
-        <p class="text-xs text-slate-500">Format per line: <code>Part Name | HS Code | Unit | Qty | Unit USD | GRV</code></p>
-        <textarea id="bulkPasteText" rows="7" class="w-full rounded-xl border border-slate-300 p-2 text-xs font-mono" placeholder="CRGO Core	8504 9000	Kg	1000	4.00	GRV 7383"></textarea>
-      `;
-      document.getElementById('modalFooter').innerHTML = `
-        <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-semibold">Cancel</button>
-        <button onclick="processBulkPaste()" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold">Import Rows</button>
-      `;
-      document.getElementById('appModal').classList.remove('hidden');
-      document.getElementById('appModal').classList.add('flex');
-    }
-
-    function processBulkPaste() {
-      const text = document.getElementById('bulkPasteText').value.trim();
-      if (!text) return;
-      const rows = getActiveBreakdownRows();
-      text.split('\n').forEach(line => {
-        const parts = line.split(/[\t|,]/).map(s => s.trim());
-        if (parts[0]) {
-          rows.push({
-            sel: false,
-            name: parts[0] || '',
-            hs: parts[1] || '',
-            unit: parts[2] || 'Kg',
-            qty: num(parts[3]),
-            unitUsd: num(parts[4]),
-            custUnitUsd: num(parts[4]),
-            itemCode: parts[1] || '',
-            grv: parts[5] || ''
-          });
-        }
-      });
-      closeModal();
-      window.saveState();
-      renderBreakdown();
-      showToast('Bulk rows imported!');
-    }
-
-    function syncItemMasterDatalist() {
-      const dl = document.getElementById('itemMasterDatalist');
-      if (!dl) return;
-      dl.innerHTML = (window.state.itemMaster || []).map(it => `<option value="${it.name}"></option>`).join('');
-    }
-
-    function renderItemMaster() {
-      syncItemMasterDatalist();
-      document.getElementById('itemMasterTbody').innerHTML = (window.state.itemMaster || []).map((it, i) => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-1.5 border"><input class="tbl-input" value="${it.name}" onchange="state.itemMaster[${i}].name=this.value;saveState();syncItemMasterDatalist()" /></td>
-          <td class="p-1.5 border"><input class="tbl-input" value="${it.hs}" onchange="state.itemMaster[${i}].hs=this.value;saveState()" /></td>
-          <td class="p-1.5 border"><input class="tbl-input w-24" value="${it.unit}" onchange="state.itemMaster[${i}].unit=this.value;saveState()" /></td>
-          <td class="p-1.5 border"><input class="tbl-input w-28" value="${it.code || ''}" onchange="state.itemMaster[${i}].code=this.value;saveState()" /></td>
-          <td class="p-1.5 border text-center"><button onclick="state.itemMaster.splice(${i},1);saveState();renderItemMaster()" class="text-rose-600 font-bold">✕</button></td>
+    function openBankManagerModal() {
+      const list = ensureBanksList();
+      document.getElementById('modalTitle').textContent = 'Manage Banks (Add / Edit / Delete)';
+      const rowsHtml = list.map((b, i) => `
+        <tr>
+          <td class="p-1.5 border"><input class="tbl-input" value="${b.name}" onchange="updateBankItem(${i}, 'name', this.value)" /></td>
+          <td class="p-1.5 border"><input class="tbl-input" value="${b.prefixes}" onchange="updateBankItem(${i}, 'prefixes', this.value)" /></td>
+          <td class="p-1.5 border text-center">
+            <button onclick="deleteBankItem(${i})" class="px-2 py-1 rounded bg-rose-600 text-white text-[11px] font-semibold">Delete</button>
+          </td>
         </tr>
       `).join('');
+      document.getElementById('modalBody').innerHTML = `
+        <p class="text-xs text-slate-600">Add, edit, or delete banks. Separate prefixes with commas (e.g. <code>AIB,AB,AWASH</code>).</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead class="bg-slate-100"><tr><th class="p-2 border text-left">Bank Name</th><th class="p-2 border text-left">Permit Prefixes</th><th class="p-2 border text-center w-20">Action</th></tr></thead>
+            <tbody>${rowsHtml || '<tr><td colspan="3" class="p-3 text-center text-slate-400">No banks added yet.</td></tr>'}</tbody>
+          </table>
+        </div>
+        <div class="pt-3 border-t grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="newBankName" type="text" placeholder="New Bank Name (e.g. CBE)" class="tbl-input py-2" />
+          <input id="newBankPrefixes" type="text" placeholder="Prefixes (e.g. CBE,COMM)" class="tbl-input py-2" />
+          <button onclick="addNewBankItem()" class="rounded-lg bg-emerald-600 text-white text-xs font-bold px-3 py-2">+ Add Bank</button>
+        </div>
+      `;
+      document.getElementById('modalFooter').innerHTML = `<button onclick="closeModal(); renderDashboard();" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Done</button>`;
+      document.getElementById('appModal').classList.remove('hidden');
+      document.getElementById('appModal').classList.add('flex');
     }
 
-    function addItemMasterRow() {
-      window.state.itemMaster.unshift({ name: '', hs: '', unit: 'KGS', code: '' });
+    function updateBankItem(i, field, val) {
+      const list = ensureBanksList();
+      if (!list[i]) return;
+      list[i][field] = val.trim();
       window.saveState();
-      renderItemMaster();
+      renderDashboard();
     }
 
-    function renderUsers() {
-      document.getElementById('usersTbody').innerHTML = (window.state.users || []).map((u, i) => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-2.5 border font-semibold">${u.username}</td>
-          <td class="p-2.5 border">${u.role}</td>
-          <td class="p-2.5 border text-center space-x-2">
-            <button onclick="openChangePasswordModal(${i})" class="text-sky-700 font-semibold hover:underline">Change Password</button>
-            ${u.username === 'admin' ? '<span class="text-slate-400">Protected</span>' : `<button onclick="deleteUser(${i})" class="text-rose-600 font-semibold hover:underline">Delete</button>`}
+    function addNewBankItem() {
+      const name = (document.getElementById('newBankName')?.value || '').trim();
+      const prefixes = (document.getElementById('newBankPrefixes')?.value || '').trim();
+      if (!name || !prefixes) return showToast('Bank name and prefix required.', 'err');
+      ensureBanksList().push({ name, prefixes });
+      addAudit(`Added bank ${name}`);
+      window.saveState();
+      openBankManagerModal();
+      renderDashboard();
+    }
+
+    function deleteBankItem(i) {
+      const removed = ensureBanksList().splice(i, 1)[0];
+      if (removed) addAudit(`Deleted bank ${removed.name}`);
+      window.saveState();
+      openBankManagerModal();
+      renderDashboard();
+    }
+
+    function closeModal() {
+      document.getElementById('appModal').classList.add('hidden');
+      document.getElementById('appModal').classList.remove('flex');
+    }
+
+    function renderSummary() {
+      const tb = document.getElementById('summaryTbody');
+      if (!tb) return;
+      tb.innerHTML = (window.state.summary || []).map((r, i) => `
+        <tr>
+          <td class="p-1 border"><input class="tbl-input font-bold" value="${r.decNo||''}" onchange="updateSummary(${i},'decNo',this.value)" /></td>
+          <td class="p-1 border"><input type="date" class="tbl-input" value="${r.date||''}" onchange="updateSummary(${i},'date',this.value)" /></td>
+          <td class="p-1 border"><input class="tbl-input" value="${r.permit||''}" onchange="updateSummary(${i},'permit',this.value)" /></td>
+          <td class="p-1 border"><input type="number" step="0.01" class="tbl-input text-right" value="${r.lcUsd||0}" onchange="updateSummary(${i},'lcUsd',+this.value)" /></td>
+          <td class="p-1 border"><input type="number" step="0.01" class="tbl-input text-right" value="${r.custUsd||0}" onchange="updateSummary(${i},'custUsd',+this.value)" /></td>
+          <td class="p-1 border"><input type="number" step="0.01" class="tbl-input text-right" value="${r.cif||0}" onchange="updateSummary(${i},'cif',+this.value)" /></td>
+          <td class="p-1 border"><input type="number" step="0.01" class="tbl-input text-right" value="${r.dpv||0}" onchange="updateSummary(${i},'dpv',+this.value)" /></td>
+          <td class="p-1 border"><input type="number" step="0.01" class="tbl-input text-right" value="${r.duty||0}" onchange="updateSummary(${i},'duty',+this.value)" /></td>
+          <td class="p-1 border"><input type="number" step="0.01" class="tbl-input text-right" value="${r.excise||0}" onchange="updateSummary(${i},'excise',+this.value)" /></td>
+          <td class="p-1 border"><input type="number" step="0.01" class="tbl-input text-right" value="${r.surTax||0}" onchange="updateSummary(${i},'surTax',+this.value)" /></td>
+          <td class="p-1 border"><input type="number" step="0.01" class="tbl-input text-right" value="${r.banks||0}" onchange="updateSummary(${i},'banks',+this.value)" /></td>
+          <td class="p-1 border"><input type="number" step="0.01" class="tbl-input text-right" value="${r.inland||0}" onchange="updateSummary(${i},'inland',+this.value)" /></td>
+          <td class="p-1 border text-right font-bold bg-slate-50">${fmt(calcRowTotalLC(r))}</td>
+          <td class="p-1 border text-center no-print">
+            <button onclick="deleteSummaryRow(${i})" class="px-2 py-1 rounded bg-rose-600 text-white text-[11px]">Del</button>
           </td>
         </tr>
       `).join('');
     }
 
-    function openChangePasswordModal(i) {
-      if (window.currentUser?.role !== 'Admin') return showToast('Only Admin can change passwords.', 'err');
-      const target = window.state.users[i];
-      if (!target) return;
-      document.getElementById('modalTitle').textContent = `Change Password — ${target.username}`;
-      document.getElementById('modalBody').innerHTML = `
-        <label class="block text-xs font-semibold text-slate-700">New Password for <b>${target.username}</b></label>
-        <input id="modalNewPass" type="password" placeholder="Enter new password" class="tbl-input py-2" />
+    function updateSummary(i, field, val) {
+      if (!window.state.summary[i]) return;
+      window.state.summary[i][field] = val;
+      addAudit(`Updated ${field} on ${window.state.summary[i].decNo}`);
+      window.saveState();
+      window.renderAll();
+    }
+
+    function addSummaryRow() {
+      const decNo = `NEW-${(window.state.summary.length + 1)}/26`;
+      window.state.summary.push({ decNo, date: new Date().toISOString().slice(0,10), permit: '', lcUsd: 0, custUsd: 0, cif: 0, dpv: 0, duty: 0, excise: 0, surTax: 0, social: 0, banks: 0, inland: 0 });
+      addAudit(`Added declaration ${decNo}`);
+      window.saveState();
+      window.renderAll();
+    }
+
+    function deleteSummaryRow(i) {
+      const rem = window.state.summary.splice(i, 1)[0];
+      if (rem) addAudit(`Deleted declaration ${rem.decNo}`);
+      window.saveState();
+      window.renderAll();
+    }
+
+    function selectActiveDec(decNo) {
+      window.state.activeDecNo = decNo;
+      switchTab('breakdown');
+    }
+
+    function renderBreakdown() {
+      const sel = document.getElementById('activeDecSelect');
+      const lbl = document.getElementById('activeDecLabel');
+      const card = document.getElementById('breakdownCard');
+      if (!sel || !card) return;
+      const rows = window.state.summary || [];
+      sel.innerHTML = rows.map(r => `<option value="${r.decNo}" ${r.decNo===window.state.activeDecNo?'selected':''}>${r.decNo}</option>`).join('');
+      const active = rows.find(r => r.decNo === window.state.activeDecNo) || rows[0];
+      if (!active) { card.innerHTML = '<p class="text-xs text-slate-500">No declarations available.</p>'; return; }
+      lbl.textContent = `${active.decNo} (${detectBankFromPermit(active.permit)})`;
+      card.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 bg-slate-50 rounded-lg border"><div class="text-slate-500">LC USD ($)</div><div class="font-extrabold text-sm mt-1">${fmt(active.lcUsd)}</div></div>
+          <div class="p-3 bg-slate-50 rounded-lg border"><div class="text-slate-500">CIF (Birr)</div><div class="font-extrabold text-sm mt-1">${fmt(active.cif)}</div></div>
+          <div class="p-3 bg-slate-50 rounded-lg border"><div class="text-slate-500">Duty + Taxes</div><div class="font-extrabold text-sm mt-1">${fmt(Number(active.duty||0)+Number(active.excise||0)+Number(active.surTax||0))}</div></div>
+          <div class="p-3 bg-sky-50 rounded-lg border border-sky-200"><div class="text-sky-700 font-semibold">Total Cost (L/C)</div><div class="font-extrabold text-sm text-sky-900 mt-1">${fmt(calcRowTotalLC(active))}</div></div>
+        </div>
       `;
-      document.getElementById('modalFooter').innerHTML = `
-        <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-semibold">Cancel</button>
-        <button onclick="saveChangedPassword(${i})" class="px-3 py-1.5 rounded-lg bg-sky-700 text-white text-xs font-semibold">Update Password</button>
-      `;
-      document.getElementById('appModal').classList.remove('hidden');
-      document.getElementById('appModal').classList.add('flex');
-    }
-
-    function saveChangedPassword(i) {
-      const p = document.getElementById('modalNewPass').value;
-      if (!p) return showToast('Password cannot be empty.', 'err');
-      window.state.users[i].passwordHash = hashSimple(p);
-      addAudit(`Changed password for ${window.state.users[i].username}`);
-      closeModal();
-      window.saveState();
-      showToast(`Password updated for ${window.state.users[i].username}!`);
-    }
-
-    function createOrUpdateUser() {
-      if (window.currentUser?.role !== 'Admin') return showToast('Only Admin can manage users.', 'err');
-      const u = document.getElementById('newUserName').value.trim();
-      const p = document.getElementById('newUserPass').value;
-      const r = document.getElementById('newUserRole').value;
-      if (!u || !p) return showToast('Username and password required.', 'err');
-      const existing = window.state.users.find(x => x.username === u);
-      if (existing) {
-        existing.passwordHash = hashSimple(p);
-        existing.role = r;
-      } else {
-        window.state.users.push({ username: u, passwordHash: hashSimple(p), role: r });
-      }
-      addAudit(`Saved user ${u} (${r})`);
-      document.getElementById('newUserName').value = '';
-      document.getElementById('newUserPass').value = '';
-      window.saveState();
-      renderUsers();
-      showToast(`User ${u} saved!`);
-    }
-
-    function deleteUser(i) {
-      if (window.currentUser?.role !== 'Admin') return showToast('Only Admin can delete users.', 'err');
-      const u = window.state.users[i]?.username;
-      if (u === 'admin') return showToast('Cannot delete admin.', 'err');
-      window.state.users.splice(i, 1);
-      addAudit(`Deleted user ${u}`);
-      window.saveState();
-      renderUsers();
-    }
-
-    function closeModal() {
-      const m = document.getElementById('appModal');
-      if (m) {
-        m.classList.add('hidden');
-        m.classList.remove('flex');
-      }
-      const modalBox = document.querySelector('#appModal > div');
-      if (modalBox) {
-        modalBox.classList.remove('max-w-4xl');
-        modalBox.classList.add('max-w-lg');
-      }
-    }
-
-    let cloudDb = null, cloudUser = null, cloudDocRef = null, ignoreNextRemoteSnapshot = false;
-
-    function updateSyncBadgeUI(text, status = 'ok') {
-      const badge = document.getElementById('syncStatusBadge');
-      if (!badge) return;
-      badge.textContent = text;
-      badge.className = status === 'ok'
-        ? 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-100 border border-emerald-400/30'
-        : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-100 border border-amber-400/30';
-    }
-
-    function initAutoCloudSync() {
-      updateSyncBadgeUI('Offline / Local Mode', 'warn');
-    }
-
-    function syncFolderSelector() {
-      const sel = document.getElementById('folderSelector');
-      if (!sel) return;
-      const allDecs = new Set([
-        ...(window.state.summary || []).map(s => s.decNo).filter(Boolean),
-        ...Object.keys(window.state.declarationFolders || {})
-      ]);
-      sel.innerHTML = Array.from(allDecs).map(d => {
-        const cnt = (window.state.declarationFolders[d] || []).length;
-        return `<option value="${d}" ${d === window.state.activeDecNo ? 'selected' : ''}>${d} (${cnt} items)</option>`;
-      }).join('');
     }
 
     function renderAudit() {
-      const tb = document.getElementById('auditTbody');
-      if (!tb) return;
-      tb.innerHTML = (window.state.auditLog || []).map(a => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-2 border whitespace-nowrap text-slate-500">${a.time}</td>
-          <td class="p-2 border font-semibold">${a.user}</td>
-          <td class="p-2 border">${a.action}</td>
-        </tr>
-      `).join('');
+      const el = document.getElementById('auditList');
+      if (!el) return;
+      el.innerHTML = (window.state.audit || []).map(a => `<div class="p-2 bg-slate-50 rounded border"><b>${a.time}</b> (${a.user}): ${a.msg}</div>`).join('') || '<p class="text-slate-400">No audit entries yet.</p>';
     }
 
     function exportBackupJSON() {
-      try {
-        const blob = new Blob([JSON.stringify(window.state, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `Advantage_Industrials_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-        a.click();
-        addAudit('Exported JSON Backup');
-        showToast('Backup JSON downloaded successfully!');
-      } catch (err) {
-        console.error(err);
-        showToast('Failed to export backup.', 'err');
-      }
+      const blob = new Blob([JSON.stringify(window.state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `advantage_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      showToast('Backup JSON downloaded!');
     }
 
     function importBackupJSON(e) {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = ev => {
         try {
-          const parsed = JSON.parse(reader.result);
-          if (parsed && typeof parsed === 'object') {
-            window.state = parsed;
-            addAudit(`Restored backup from ${file.name}`);
-            window.saveState();
-            renderAll();
-            showToast('Backup restored successfully!');
-          } else {
-            showToast('Invalid backup file format.', 'err');
-          }
+          window.state = Object.assign({}, defaultState, JSON.parse(ev.target.result));
+          window.saveState();
+          window.renderAll();
+          showToast('Backup restored successfully!');
         } catch (err) {
-          console.error(err);
-          showToast('Failed to parse backup JSON.', 'err');
+          showToast('Invalid JSON file!', 'err');
         }
       };
       reader.readAsText(file);
     }
 
-    function renderConsolidatedSummary() {
-      const detailTb = document.getElementById('consolidatedDetailTbody');
-      const groupedTb = document.getElementById('consolidatedGroupedTbody');
-      if (!detailTb && !groupedTb) return;
-      const search = (document.getElementById('consolidatedSearch')?.value || '').trim().toLowerCase();
-      const folders = window.state.declarationFolders || {};
-      const entries = [];
-      const grouped = {};
-      let grandDpv = 0, grandCif = 0;
-
-      Object.keys(folders).forEach(decNo => {
-        const rows = folders[decNo] || [];
-        if (!rows.length) return;
-        const s = (window.state.summary || []).find(x => x.decNo === decNo) || {};
-        const totalLcUsdAll = rows.reduce((a, r) => a + (num(r.qty) * num(r.unitUsd)), 0) || 1;
-        const totalCustUsdAll = rows.reduce((a, r) => a + (num(r.qty) * num(r.custUnitUsd || r.unitUsd)), 0) || 1;
-
-        rows.forEach(r => {
-          const qty = num(r.qty);
-          const totUsd = qty * num(r.unitUsd);
-          const lcPort = totUsd / totalLcUsdAll;
-          const totLc = (totUsd * num(s.lcRate)) + (num(s.lcFreight) * lcPort) + (num(s.lcIns) * lcPort);
-          const custUsd = qty * num(r.custUnitUsd || r.unitUsd);
-          const custPort = custUsd / totalCustUsdAll;
-          const custBirr = (custUsd * num(s.custRate)) + (num(s.custFreight) * custPort) + (num(s.custIns) * custPort);
-          const addCosts =
-            (num(s.duty) + num(s.excise) + num(s.surTax) + num(s.social) + num(s.custOthers)) * custPort +
-            (num(s.inland) + num(s.banks) + num(s.warehouse) + num(s.transit) + num(s.contMeas) + num(s.insModjo) + num(s.loadUnload)) * lcPort;
-          const totDpv = custBirr + addCosts;
-          const totCif = totLc + addCosts;
-          const unitPrice = qty > 0 ? Math.max(totDpv, totCif) / qty : 0;
-
-          const item = { decNo, grv: r.grv || '-', name: (r.name || 'Unnamed').trim(), hs: r.hs || '-', unit: r.unit || 'Kg', qty, totDpv, totCif, unitPrice };
-          const hay = `${item.decNo} ${item.grv} ${item.name} ${item.hs}`.toLowerCase();
-          if (search && !hay.includes(search)) return;
-          entries.push(item);
-          grandDpv += totDpv; grandCif += totCif;
-
-          const key = item.name.toLowerCase();
-          if (!grouped[key]) grouped[key] = { name: item.name, hs: item.hs, unit: item.unit, qty: 0, totDpv: 0, totCif: 0, refs: new Set() };
-          grouped[key].qty += qty; grouped[key].totDpv += totDpv; grouped[key].totCif += totCif;
-          grouped[key].refs.add(`${decNo} (${item.grv})`);
-        });
-      });
-
-      const gList = Object.values(grouped);
-      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setTxt('consKpiItems', gList.length);
-      setTxt('consKpiEntries', entries.length);
-      setTxt('consKpiDpv', fmt(grandDpv));
-      setTxt('consKpiCif', fmt(grandCif));
-
-      if (groupedTb) {
-        groupedTb.innerHTML = gList.length ? gList.map(g => {
-          const avg = g.qty > 0 ? Math.max(g.totDpv, g.totCif) / g.qty : 0;
-          return `<tr class="hover:bg-slate-50">
-            <td class="p-2 border font-semibold">${g.name}</td>
-            <td class="p-2 border">${g.hs}</td>
-            <td class="p-2 border text-center">${g.unit}</td>
-            <td class="p-2 border num">${fmt(g.qty)}</td>
-            <td class="p-2 border num bg-sky-50/40">${fmt(g.totDpv)}</td>
-            <td class="p-2 border num bg-emerald-50/40">${fmt(g.totCif)}</td>
-            <td class="p-2 border num bg-teal-50/40 font-bold text-teal-900">${fmt(avg)}</td>
-            <td class="p-2 border text-[11px] text-slate-600">${Array.from(g.refs).join(', ')}</td>
-          </tr>`;
-        }).join('') : `<tr><td colspan="8" class="p-4 text-center text-slate-400">No items found.</td></tr>`;
-      }
-
-      if (detailTb) {
-        detailTb.innerHTML = entries.length ? entries.map(e => `<tr class="hover:bg-slate-50">
-          <td class="p-2 border font-semibold">${e.decNo}</td>
-          <td class="p-2 border">${e.grv}</td>
-          <td class="p-2 border">${e.name}</td>
-          <td class="p-2 border">${e.hs}</td>
-          <td class="p-2 border text-center">${e.unit}</td>
-          <td class="p-2 border num">${fmt(e.qty)}</td>
-          <td class="p-2 border num">${fmt(e.totDpv)}</td>
-          <td class="p-2 border num">${fmt(e.totCif)}</td>
-          <td class="p-2 border num font-bold text-teal-900">${fmt(e.unitPrice)}</td>
-        </tr>`).join('') : `<tr><td colspan="9" class="p-4 text-center text-slate-400">No entries found.</td></tr>`;
-      }
+    function exportExcelXML() {
+      const rows = (window.state.summary || []).map(r =>
+        `<Row><Cell><Data ss:Type="String">${r.decNo}</Data></Cell><Cell><Data ss:Type="String">${r.permit}</Data></Cell><Cell><Data ss:Type="Number">${r.lcUsd||0}</Data></Cell><Cell><Data ss:Type="Number">${r.cif||0}</Data></Cell><Cell><Data ss:Type="Number">${calcRowTotalLC(r)}</Data></Cell></Row>`
+      ).join('');
+      const xml = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Summary"><Table><Row><Cell><Data ss:Type="String">DEC-NO</Data></Cell><Cell><Data ss:Type="String">Bank Permit</Data></Cell><Cell><Data ss:Type="String">LC USD</Data></Cell><Cell><Data ss:Type="String">CIF</Data></Cell><Cell><Data ss:Type="String">Total Cost</Data></Cell></Row>${rows}</Table></Worksheet></Workbook>`;
+      const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `advantage_import_${new Date().toISOString().slice(0,10)}.xml`;
+      a.click();
     }
 
-    function renderAll() {
+    window.renderAll = function() {
       if (typeof renderKPIs === 'function') renderKPIs();
       if (typeof renderDashboard === 'function') renderDashboard();
       if (typeof renderSummary === 'function') renderSummary();
       if (typeof renderBreakdown === 'function') renderBreakdown();
-      if (typeof renderConsolidatedSummary === 'function') renderConsolidatedSummary();
-      if (typeof renderItemMaster === 'function') renderItemMaster();
-      if (typeof renderUsers === 'function') renderUsers();
       if (typeof renderAudit === 'function') renderAudit();
-    }
-    window.renderAll = renderAll;
-
-    window.pushStateToCloud = async function () {
-      if (!cloudDb || !cloudUser || !cloudDocRef || typeof window.firebaseSetDoc !== 'function') {
-        updateSyncBadgeUI('Saved Locally', 'warn');
-        return;
-      }
-      try {
-        updateSyncBadgeUI('Saving to Cloud...', 'syncing');
-        ignoreNextRemoteSnapshot = true;
-        const savePromise = window.firebaseSetDoc(cloudDocRef, {
-          stateJson: JSON.stringify(window.state || {}),
-          updatedAt: new Date().toISOString(),
-          updatedBy: window.currentUser?.username || 'system'
-        });
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Cloud save timed out. Check Firestore Rules / Internet.')), 10000)
-        );
-        await Promise.race([savePromise, timeoutPromise]);
-        updateSyncBadgeUI('Cloud Synced • Live', 'ok');
-      } catch (err) {
-        ignoreNextRemoteSnapshot = false;
-        console.warn('Cloud save unavailable, kept locally:', err.message || err);
-        updateSyncBadgeUI('Saved Locally', 'warn');
-      }
     };
 
-    window.manualSaveNow = async function () {
-      try {
-        localStorage.setItem('ai_import_cost_state_v1', JSON.stringify(window.state || {}));
-      } catch (e) { console.error(e); }
-      await window.pushStateToCloud();
-      if (typeof showToast === 'function') showToast('መረጃው በLocal ላይ ተቀምጧል! Cloud ሁኔታውን ከላይ ይመልከቱ።');
-    };
-
+    loadLocalState();
     restoreSession();
-    initAutoCloudSync();
+    window.renderAll();
   </script>
 
-  <!-- Firebase Live Cloud Sync (Paste your own firebaseConfig below for Desktop <-> Mobile sync) -->
+  <!-- Firebase Live Cloud Sync -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    window.firebaseSetDoc = setDoc;
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const CUSTOM_FIREBASE_CONFIG = {
       apiKey: "AIzaSyDEMVECrxGCuNjZ17fDud8CTVCZyJj4NHM",
@@ -1801,47 +704,56 @@
       projectId: "import-cost-d1972",
       storageBucket: "import-cost-d1972.firebasestorage.app",
       messagingSenderId: "636482157847",
-      appId: "1:636482157847:web:7ee467def447d3baea0b52",
-      measurementId: "G-8MN7HGY5SP"
+      appId: "1:636482157847:web:7ee467def447d3baea0b52"
     };
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'advantage-industrials-import';
 
-    async function startLiveSync() {
+    let dbRef = null;
+    async function initCloud() {
       try {
-        const cfg = CUSTOM_FIREBASE_CONFIG || (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null);
-        if (!cfg) {
-          if (typeof updateSyncBadgeUI === 'function') updateSyncBadgeUI('Offline / Local Mode', 'warn');
-          return;
-        }
-        const app = initializeApp(cfg);
-        cloudDb = getFirestore(app);
+        const app = initializeApp(CUSTOM_FIREBASE_CONFIG);
         const auth = getAuth(app);
-        const useCustomToken = !CUSTOM_FIREBASE_CONFIG && typeof __initial_auth_token !== 'undefined' && __initial_auth_token;
-        const cred = useCustomToken
-          ? await signInWithCustomToken(auth, __initial_auth_token)
-          : await signInAnonymously(auth);
-        cloudUser = cred.user;
-        cloudDocRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'advantage_state', 'master');
+        await signInAnonymously(auth);
+        const db = getFirestore(app);
+        dbRef = doc(db, 'import_cost_apps', 'advantage_industrials');
 
-        onSnapshot(cloudDocRef, (snap) => {
-          if (ignoreNextRemoteSnapshot) { ignoreNextRemoteSnapshot = false; return; }
-          if (snap.exists() && snap.data()?.stateJson) {
-            window.state = JSON.parse(snap.data().stateJson);
-            if (typeof window.renderAll === 'function') window.renderAll();
-            if (typeof updateSyncBadgeUI === 'function') updateSyncBadgeUI('Cloud Synced • Live', 'ok');
-          } else {
-            window.pushStateToCloud();
+        onSnapshot(dbRef, (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data && data.payload) {
+              window.state = Object.assign({}, window.state, JSON.parse(data.payload));
+              localStorage.setItem('advantage_import_cost_state_v2', JSON.stringify(window.state));
+              if (typeof window.renderAll === 'function') window.renderAll();
+            }
           }
-        }, () => {
-          if (typeof updateSyncBadgeUI === 'function') updateSyncBadgeUI('Offline / Local Mode', 'warn');
+          setSyncBadge('Cloud Synced • Live', 'bg-emerald-500/20 text-emerald-300');
+        }, (err) => {
+          setSyncBadge(`Local (${err.code || 'offline'})`, 'bg-amber-500/20 text-amber-300');
         });
       } catch (e) {
-        console.error('Firebase init failed:', e);
-        if (typeof updateSyncBadgeUI === 'function') updateSyncBadgeUI('Offline / Local Mode', 'warn');
+        setSyncBadge(`Local (${e.code || 'offline'})`, 'bg-amber-500/20 text-amber-300');
       }
     }
 
-    startLiveSync();
+    window.pushStateToCloud = async function(manual) {
+      if (!dbRef) {
+        if (manual) showToast('Saved locally (Cloud not ready).', 'warn');
+        return;
+      }
+      setSyncBadge('Saving...', 'bg-sky-500/20 text-sky-300');
+      try {
+        await Promise.race([
+          setDoc(dbRef, { payload: JSON.stringify(window.state), updatedAt: Date.now() }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))
+        ]);
+        setSyncBadge('Cloud Synced • Live', 'bg-emerald-500/20 text-emerald-300');
+        if (manual) showToast('Saved to Cloud & Local!');
+      } catch (e) {
+        setSyncBadge('Saved Locally', 'bg-amber-500/20 text-amber-300');
+        if (manual) showToast('Saved locally (Cloud slow/blocked).', 'warn');
+      }
+    };
+
+    initCloud();
   </script>
 </body>
 </html>
